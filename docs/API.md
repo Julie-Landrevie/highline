@@ -27,3 +27,17 @@ Returned: `observation` (line, uncertainty, observed players, reliability level)
 Other functions: `observe_line` (line and uncertainty), `fit_habit` (usual line from a team's history), `decide` (one situation of the table).
 
 3D render of a real moment: `python -m highline.render3d --out out/moment3d` (`--lang en`, `--style plain`).
+
+## Brancher vos propres données / Plug in your own data
+
+**FR.**
+1. **Ligne.** Passez à `observe_line` ou `line_decision` les 10 distances (en m) de vos joueurs de champ à *leur* ligne de but, quelle que soit la source (kloppy, databallpy, autre). La ligne est la moyenne des 4 plus bas ; `gap_s` indique depuis quand chaque position n’a pas été observée (0 = observée).
+2. **Hauteur habituelle.** `fit_habit` à partir de l’historique d’une équipe, ou votre propre valeur.
+3. **Écart déjà connu.** Si vous avez déjà l’écart à l’habitude, `decide(table, ..., residual_m=...)` saute ces deux étapes.
+4. **Pression.** `carrier` ne prend que `"libre"` ou `"presse"`. La table a été estimée avec la colonne `overall_pressure_start` du fournisseur : une autre définition de la pression change le sens des cellules, et l’API ne ré-estime pas la table.
+
+**EN.**
+1. **Line.** Pass `observe_line` or `line_decision` the 10 outfield players’ distances (in m) to *their own* goal line, whatever the source (kloppy, databallpy, other). The line is the mean of the 4 deepest; `gap_s` gives how long ago each position was last observed (0 = observed).
+2. **Usual line height.** `fit_habit` on a team’s history, or your own value.
+3. **Gap already known.** If you already have the gap to the usual height, `decide(table, ..., residual_m=...)` skips both steps.
+4. **Pressure.** `carrier` only accepts `"libre"` (free) or `"presse"` (pressed). The table was estimated with the provider’s `overall_pressure_start` column: a different pressure definition changes what the cells mean, and the API does not re-estimate the table.
