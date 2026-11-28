@@ -289,7 +289,11 @@ def draw(ax, fig, S, i, T, readout, xlim=(None, None), azim=(165.0, 195.0), elev
         seen = bool(p["det"][i])
         deep = bool(p["deep4"][i])
         if (deep or p["gk"]) and not seen and np.isfinite(p["r"][i]):          # le gardien non detecte a aussi son disque d'incertitude (plus leger)
-            ax.add_collection3d(Poly3DCollection([_disc(x, y, max(p["r"][i], 0.4))], facecolor=cfg_["rust"], edgecolor=cfg_["rust"], alpha=0.30 if deep else 0.16, linewidth=1.4, linestyle="--", zorder=3))
+            rr, ru = to_rgb(cfg_["rust"]), max(p["r"][i], 0.4)
+            if deep:
+                ax.add_collection3d(Poly3DCollection([_disc(x, y, ru)], facecolor=cfg_["rust"], edgecolor=cfg_["rust"], alpha=0.30, linewidth=1.4, linestyle="--", zorder=3))
+            else:                                                         # gardien : contour seul, pour que son grand disque ne domine pas la scene
+                ax.add_collection3d(Poly3DCollection([_disc(x, y, ru)], facecolors=[rr + (0.05,)], edgecolors=[rr + (0.75,)], linewidth=1.4, linestyle="--", zorder=3))
         if deep and seen:
             ring = _disc(x, y, 1.5, z=0.04)
             ax.plot(ring[:, 0], ring[:, 1], ring[:, 2], color=cfg_["ring"], lw=2.4, alpha=0.95, zorder=3)
