@@ -29,3 +29,5 @@ Chaque choix de méthode, avec sa raison. **Une décision modifiée n'est jamais
 - CI GitHub Actions (Ubuntu, macOS, Windows ; Python 3.11) : vert.
 - Test en environnement vierge (Python 3.11, macOS) : 49 tests en 5,5 s ; run rapide en 90 s, environ 1,1 Go de mémoire, 406 Mo de données. requires-python aligné sur 3.11 (les versions figées l'exigent).
 - Rendu 3D : volumes, ombres, ballon, aspect réaliste et format vidéo 16:9. Silhouettes agrandies de 25 
+## 26 nov. 2026 : outil publie sans positions de joueurs
+La version publiee de docs/outil_decision.html ne contient plus la fenetre de 6 s de positions derivees du tracking (regle : depot hors donnees). Le moment 3D reste genere a l'execution. Script : scripts/strip_moment.py.
