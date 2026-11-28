@@ -32,3 +32,5 @@ Chaque choix de méthode, avec sa raison. **Une décision modifiée n'est jamais
 
 ## 26 nov. 2026 : outil publie sans positions de joueurs
 La version publiee de docs/outil_decision.html ne contient plus la fenetre de 6 s de positions derivees du tracking (regle : depot hors donnees). Le moment 3D reste genere a l'execution. Script : scripts/strip_moment.py.
+
+Les versions du dépôt antérieures au 28 nov. 2026 contiennent une fenêtre de 6 s de positions dérivées du tracking dans la page de l outil (jamais de fichier de positions brutes). Historique conservé : données d origine publiques, extrait minimal.
