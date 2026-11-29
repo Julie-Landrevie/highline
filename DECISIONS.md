@@ -35,10 +35,5 @@ La version publiee de docs/outil_decision.html ne contient plus la fenetre de 6 
 
 Les versions du dépôt antérieures au 28 nov. 2026 contiennent une fenêtre de 6 s de positions dérivées du tracking dans la page de l outil (jamais de fichier de positions brutes). Historique conservé : données d origine publiques, extrait minimal.
 
-## Post hoc — Table 1 labels aligned with the tool (29 Nov 2026)
-Not pre-registered. The table labelled the free-carrier row "established" because the
-dimension (carrier) passed the free − pressed test, while the tool and the README called
-the free-carrier net balance a tendency (interval [−1.81; −0.02] reaches 0 once weights
-vary). Rule now used by the table, the tool and the README alike: a cell is "established"
-only if its own net-balance interval (weight 1) lies outside ±0.1. Numbers unchanged;
-only labels change. Full run repeated after the change.
+## Post hoc — Libellés du tableau 1 alignés sur l'outil (29 nov. 2026)
+Non préenregistré. Le tableau marquait la ligne « porteur libre » comme « établi » parce que la dimension (porteur) passait le test libre − pressé, alors que l'outil et le README parlaient d'une tendance (intervalle [−1,81 ; −0,02] qui touche 0 dès que le poids varie). Règle désormais commune au tableau, à l'outil et au README : une cellule est « établie » seulement si son propre intervalle de bilan (poids 1) est hors de ±0,1. Les nombres ne changent pas, seulement les libellés. Run complet refait après la modification.
