@@ -4,7 +4,7 @@
 
 *English: [README.md](README.md)*
 
-80e minute, vous menez 1-0, et le défenseur central adverse a le ballon sans que personne ne vienne le gêner. Montez-vous la ligne pour serrer le terrain, ou reculez-vous pour protéger l’espace dans le dos ? Un staff tranche en quelques secondes, et l’analyste répond d’habitude par une moyenne. Ce projet répond situation par situation.
+80e minute, vous menez 1-0, et le défenseur central adverse a le ballon sans que personne ne vienne le gêner. Montez-vous la ligne pour serrer le terrain, ou reculez-vous pour protéger l’espace dans le dos ? Le staff tranche en quelques secondes ; ici, la réponse se calcule situation par situation.
 
 ## La question
 
@@ -14,11 +14,11 @@ Monter la ligne gagne du terrain et raccourcit le jeu. Cela expose aussi l’esp
 
 **On ne voit pas toujours les défenseurs.** Ce tracking vient de la diffusion : la caméra suit le ballon. Les dix joueurs de champ ne sont tous détectés que dans 14 % des moments, les autres positions sont extrapolées. Plutôt que de l’ignorer, j’ai simulé l’erreur de chaque position : chaque ligne défensive porte son incertitude (médiane 0,9 m). La ligne est la moyenne des quatre défenseurs de champ les plus bas.
 
-**Une comparaison honnête.** Une ligne n’est comparable que si le bloc est installé. Je garde les moments où le bloc est formé depuis au moins 5 s et où la balle est à au moins 35 m de la ligne de but défendue. Le coût est un tir adverse dans les 15 s ; le gain est ce que la ligne plus haute apporte en 15 s. Pour chaque situation (porteur libre ou pressé, zone du ballon, score, minute), je ne rapporte une case que si elle compte au moins 400 moments, et je rééchantillonne par match : deux moments d’un même match ne sont jamais traités comme indépendants.
+**Une comparaison honnête.** Une ligne n’est comparable que si le bloc est installé. Je garde les moments où le bloc est formé depuis au moins 5 s et où la balle est à au moins 35 m de la ligne de but défendue. Le coût est un tir adverse dans les 15 s ; le gain est un tir de l’équipe dans les 15 s. Le bilan est gain moins coût, en points de probabilité pour une ligne plus haute d’un écart-type (environ 7,8 m) que d’habitude à cette position de balle. Pour chaque situation (porteur libre ou pressé, zone du ballon, score, minute), je ne rapporte une case que si elle compte au moins 400 moments, et je rééchantillonne par match : deux moments d’un même match ne sont jamais traités comme indépendants.
 
 ## Résultat
 
-![Figure 1 : bilan d’une ligne plus haute, porteur libre ou pressé](docs/figure1.png)
+![Figure 1 : bilan d’une ligne plus haute, porteur libre ou pressé](docs/figure_1.png)
 
 | Porteur | Bilan d’une ligne plus haute | Statut |
 |---|---|---|
@@ -26,7 +26,7 @@ Monter la ligne gagne du terrain et raccourcit le jeu. Cela expose aussi l’esp
 | Libre | −0,90 | tendance |
 | Libre − pressé | **−2,34** [−3,34 ; −1,42] | établi (deux moitiés, 9 variantes) |
 
-Une ligne plus haute rapporte quand le porteur est pressé et coûte quand il est libre. L’écart libre − pressé est le résultat solide : il tient dans les deux moitiés des données et sur neuf variantes de mes propres choix (seuils, âge du bloc, taille des cases). Le coût seul avec porteur libre est une tendance, pas une preuve. Le score et la minute ne changent pas la réponse.
+Une ligne plus haute rapporte quand le porteur est pressé et coûte quand il est libre. L’écart libre − pressé est le résultat solide : il tient dans les deux moitiés des données et sur neuf variantes de mes propres choix (seuils, âge du bloc, taille des cases). Le coût seul avec porteur libre est une tendance, pas une preuve : son intervalle exclut à peine 0 et le contient dans 4 des 9 variantes. À situation égale, ni le score ni la minute n’ont d’effet établi.
 
 ## Ce qu’un staff peut en faire
 
@@ -34,11 +34,11 @@ L’outil de décision (français/anglais) prend la situation (pression sur le p
 
 ## Ce qui n’est pas établi
 
-C’est de l’association, pas de la causalité. Il y a 20 matchs, 3 à 4 par équipe. Il n’y a pas de vérité terrain pour « bien placé », et mon modèle d’erreur de position est en partie circulaire. Si je ne garde que les moments où les quatre plus bas sont tous observés (26 %), l’effet n’est pas établi : le résultat repose sur des positions extrapolées, et je le montre. Séparer libre et pressé améliore à peine la prédiction hors échantillon : l’argument est la différence d’effet, pas une meilleure prévision. Body Pose (2 matchs) est exploratoire. Aucun staff n’a validé l’outil.
+C’est de l’association, pas de la causalité. Il y a 20 matchs, 3 à 4 par équipe. Il n’y a pas de vérité terrain pour « bien placé », et mon modèle d’erreur de position est en partie circulaire. Si je ne garde que les moments où les quatre plus bas sont tous observés (26 %), l’effet n’est pas établi : le résultat repose sur des positions extrapolées, et je le montre. Limité aux moments que le fournisseur de données juge en défense organisée, le bilan ne se distingue plus de zéro (+1,02 devient −0,20) : le résultat vaut surtout pour les phases de pression active. Séparer libre et pressé améliore à peine la prédiction hors échantillon : l’argument est la différence d’effet, pas une meilleure prévision. Body Pose (2 matchs) est exploratoire. Aucun staff n’a validé l’outil.
 
 ## Exécuter
 
-Python 3.11. Le dépôt ne contient aucune donnée du fournisseur ; le code télécharge les données ouvertes (environ 406 Mo).
+Python 3.11. Le dépôt ne contient aucune donnée du fournisseur ; le code télécharge les données ouvertes : environ 470 Mo de tracking et de données physiques, plus environ 1,2 Go de Body Pose depuis Hugging Face (environ 1,7 Go au total).
 
 ```
 pip install -r requirements.txt

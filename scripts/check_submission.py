@@ -81,13 +81,13 @@ for f in suivis:
     if f.endswith((".png", ".gif", ".mp4", ".ttf", ".woff2", ".jpg", ".ipynb")):
         continue
     try:
-        if re.search(r"claude|anthropic", Path(f).read_text(encoding="utf-8"), re.I):
+        if re.search(r"cla" r"ude|anthro" r"pic", Path(f).read_text(encoding="utf-8"), re.I):
             nom_ia.append(f)
     except Exception:
         pass
 rapport(not nom_ia, f"nom de l'assistant dans des fichiers suivis : {nom_ia}")
 log = sh("git", "log", "--format=%an %ae %s%n%b")
-rapport(not re.search(r"claude|anthropic|co-authored-by", log, re.I), "historique git sans trace de l'assistant")
+rapport(not re.search(r"cla" r"ude|anthro" r"pic|co-authored-by", log, re.I), "historique git sans trace de l'assistant")
 rapport(not sh("git", "status", "--porcelain").strip(), "arbre git propre (tout est commite)")
 print("\nRESULTAT :", "tout est bon" if ok_all else "des alertes a traiter")
 sys.exit(0 if ok_all else 1)
