@@ -104,6 +104,10 @@ def prepare(m, k=3):
     for p in m["players"]:
         P.append(dict(side=p["side"], gk=p["gk"], depth=_interp(p["x"], k), x=L - _interp(p["x"], k), y=-_interp(p["y"], k),
                       det=_near(p["det"], k) >= 0.5, r=_near(p["r"], k)))
+    for q in P:
+        if q["gk"]:
+            q["x"] = np.minimum(q["x"], L - 0.6)
+            q["y"] = np.clip(q["y"], -33.0, 33.0)
     n = (m["meta"]["n"] - 1) * k + 1
     for q in P:
         q["deep4"] = np.zeros(n, bool)
@@ -123,12 +127,18 @@ def prepare(m, k=3):
 
 
 LOOKS = {
-    "charte": dict(rust="#cc4a12", grass=("#efe8d8", "#e9e0cc"), surround="#e4dccd", line="#c9c0b1", goal="#57534e", net="#8a8580", att="#8a8580", dfd="#0d8f84", ring="#0d8f84", ball="#fdfcf8", shadow=0.20),
-    "realiste": dict(rust="#f2682a", grass=("#5c8a53", "#548049"), surround="#476d40", line="#f3f0e6", goal="#f3f0e6", net="#e6e2d6", att="#e6e2d8", dfd="#2f6fdc", ring="#9fd0ff", ball="#ffffff", shadow=0.30),
+    "charte": dict(rust="#cc4a12", grass=("#efe8d8", "#e9e0cc"), surround="#e4dccd", line="#c9c0b1", goal="#57534e", net="#8a8580", att="#8a8580", dfd="#0d8f84", ring="#0d8f84", ball="#fdfcf8", shadow=0.20, bg=C["bg"], tx1=C["ink"], tx2=C["rust"], gk="#0a5c55"),
+    "realiste": dict(rust="#f2682a", grass=("#5c8a53", "#548049"), surround="#476d40", line="#f3f0e6", goal="#f3f0e6", net="#e6e2d6", att="#e6e2d8", dfd="#2f6fdc", ring="#9fd0ff", ball="#ffffff", shadow=0.30, bg="#17211e", tx1="#f3f0e6", tx2="#f2682a", gk="#f2c230"),
 }
 _LIGHT = np.array([-0.45, -0.35, 0.82])
 _LIGHT = _LIGHT / np.linalg.norm(_LIGHT)
 SCALE = 1.25                                               # gabarit agrandi de 25 % pour rester lisible a cette distance
+# Angles de camera : "haut" (vue d'ensemble, comme avant), "diffusion" (bas et large, proche d'une camera de retransmission), "coin" (oblique, depuis un cote).
+VIEWS = {
+    "haut": dict(elev=28.0, azim=(165.0, 195.0), focal=0.45, zmul=1.0),
+    "diffusion": dict(elev=13.0, azim=(172.0, 188.0), focal=0.60, zmul=1.5),
+    "coin": dict(elev=17.0, azim=(130.0, 148.0), focal=0.50, zmul=0.9),
+}
 HEIGHT = dict(legs=0.88 * SCALE, torso=1.52 * SCALE, head=1.69 * SCALE)   # gabarit unique : le tracking ne donne que (x, y)
 
 
@@ -261,8 +271,11 @@ def _pitch(ax, xmin, xmax, L=105.0, W=68.0, look="charte"):
     ax.add_collection3d(Line3DCollection(net, colors=cfg_["net"], linewidths=0.5, alpha=0.55, zorder=1.4))
 
 
-def draw(ax, fig, S, i, T, readout, xlim=(None, None), azim=(165.0, 195.0), elev=28.0, zoom=1.3, look="charte"):
+def draw(ax, fig, S, i, T, readout, xlim=(None, None), zoom=1.3, look="charte", view="haut", gk_disc=False):
     cfg_ = LOOKS[look]
+    V = VIEWS[view]
+    elev, azim = V["elev"], V["azim"]
+    zoom = zoom * V["zmul"]
     xlim = (xlim[0] if xlim[0] is not None else S["xlo"], xlim[1] if xlim[1] is not None else S["L"] + 3.5)
     ax.cla()
     ax.computed_zorder = False                      # l'ordre de dessin est explicite (sol, lignes, disques, mur, joueurs, balle)
@@ -285,10 +298,10 @@ def draw(ax, fig, S, i, T, readout, xlim=(None, None), azim=(165.0, 195.0), elev
         x, y = p["x"][i], p["y"][i]
         if not (np.isfinite(x) and np.isfinite(y)) or x < xlim[0]:
             continue
-        rgb = to_rgb(cfg_["att"] if p["side"] == "a" else cfg_["dfd"])
+        rgb = to_rgb(cfg_["gk"] if p["gk"] else (cfg_["att"] if p["side"] == "a" else cfg_["dfd"]))
         seen = bool(p["det"][i])
         deep = bool(p["deep4"][i])
-        if (deep or p["gk"]) and not seen and np.isfinite(p["r"][i]):          # le gardien non detecte a aussi son disque d'incertitude (plus leger)
+        if (deep or (p["gk"] and gk_disc)) and not seen and np.isfinite(p["r"][i]):          # le gardien n'entre pas dans la ligne : pas de disque par defaut
             rr, ru = to_rgb(cfg_["rust"]), max(p["r"][i], 0.4)
             if deep:
                 ax.add_collection3d(Poly3DCollection([_disc(x, y, ru)], facecolor=cfg_["rust"], edgecolor=cfg_["rust"], alpha=0.30, linewidth=1.4, linestyle="--", zorder=3))
@@ -305,6 +318,7 @@ def draw(ax, fig, S, i, T, readout, xlim=(None, None), azim=(165.0, 195.0), elev
         j0 = max(0, i - 8)
         ax.plot(np.maximum(S["bx"][j0:i + 1], xlim[0]), S["by"][j0:i + 1], np.full(i + 1 - j0, 0.05), color=C["ink"], lw=1.2, alpha=0.40, zorder=6)
         ax.add_collection3d(Poly3DCollection([_ellipse(S["bx"][i] + 0.10, S["by"][i] + 0.07, BALL_R * 1.15, BALL_R * 0.8)], facecolor="black", edgecolor="none", alpha=cfg_["shadow"] * 1.3, zorder=6.2))
+        ax.add_collection3d(Poly3DCollection([_ellipse(S["bx"][i], S["by"][i], BALL_R * 0.95, BALL_R * 0.85, z=0.02)], facecolor="black", edgecolor="none", alpha=min(0.75, cfg_["shadow"] * 2.6), zorder=6.4))
         jb = max(0, i - 3)
         dx, dy = S["bx"][i] - S["bx"][jb], S["by"][i] - S["by"][jb]
         R = _rot((-dy, dx, 0.0), S["bpath"][i] / BALL_R) if np.hypot(dx, dy) > 1e-6 else np.eye(3)
@@ -320,7 +334,7 @@ def _observed_of_deepest(S, i):
     return sum(d) if len(d) == 4 else None
 
 
-def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=True, mp4=True, size=1200, still_at=0.5, look="charte", fmt="square"):
+def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=True, mp4=True, size=1200, still_at=0.5, look="charte", fmt="square", view="haut", gk_disc=False):
     """Ecrit out_base.png (image fixe), .gif et .mp4 (si ffmpeg est disponible). Retourne la liste des fichiers."""
     S = prepare(m, k)
     T = TXT[lang]
@@ -331,14 +345,18 @@ def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=T
     dpi = 120
     video = (fmt == "video") and not linkedin                  # 16:9 (1920 x 1080) pour la video du concours
     fig = plt.figure(figsize=((size * 1.6 if video else size) / dpi, (size * 0.9 if video else size) / dpi), dpi=dpi)
-    fig.patch.set_facecolor(C["bg"])
+    cfg = LOOKS[look]
+    bgc = C["bg"] if linkedin else cfg["bg"]
+    tx1 = C["ink"] if linkedin else cfg["tx1"]
+    tx2 = C["rust"] if linkedin else cfg["tx2"]
+    fig.patch.set_facecolor(bgc)
     # matplotlib impose un cadre 3D CARRE et coupe ce qui depasse : on donne donc au cadre un carre aussi large que l'image
     # (il deborde de la figure en hauteur), sinon le terrain est tronque a gauche et a droite.
     side = 1.6 / 0.9 if video else 1.0                         # cote du carre, en hauteurs de figure
     cy = 0.48 if linkedin else (0.60 if video else 0.56)        # centre vertical du terrain dans l'image
     ax = fig.add_axes([0.0, cy - side / 2, 1.0, side], projection="3d")
     zoom = 1.15 if linkedin else (1.0 if video else 1.25)
-    ax.set_proj_type("persp", focal_length=0.45)
+    ax.set_proj_type("persp", focal_length=VIEWS[view]["focal"])
     fp = lambda key, **kw: dict(fontproperties=F[key], **kw) if F else dict(**kw)
     if linkedin:
         fig.text(0.07, 0.93, T["title"], va="top", color=C["ink"], linespacing=1.1, **(dict(fontproperties=F["title"], fontsize=31) if F else dict(fontsize=28, family="serif")))
@@ -352,23 +370,23 @@ def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=T
         fig.text(0.845, 0.068, "Julie Landrevie", ha="right", va="center", color=C["ink"], **(dict(fontproperties=F["bold"], fontsize=13) if F else dict(fontsize=12, weight="bold")))
         fig.text(0.845, 0.045, "Data & performance football", ha="right", va="center", color=C["ink2"], **(dict(fontproperties=F["body"], fontsize=11) if F else dict(fontsize=10)))
     ry = 0.135 if linkedin else 0.93
-    r1 = fig.text(0.07, ry, "", color=C["ink"], **(dict(fontproperties=F["black"], fontsize=15) if F else dict(fontsize=14, weight="bold")))
-    r2 = fig.text(0.07, ry - 0.032 if linkedin else ry - 0.04, "", color=C["rust"], **(dict(fontproperties=F["bold"], fontsize=15) if F else dict(fontsize=14, weight="bold")))
+    r1 = fig.text(0.07, ry, "", color=tx1, **(dict(fontproperties=F["black"], fontsize=15) if F else dict(fontsize=14, weight="bold")))
+    r2 = fig.text(0.07, ry - 0.032 if linkedin else ry - 0.04, "", color=tx2, **(dict(fontproperties=F["bold"], fontsize=15) if F else dict(fontsize=14, weight="bold")))
     out = []
     ist = int(round((S["n"] - 1) * still_at))
-    draw(ax, fig, S, ist, T, (r1, r2), zoom=zoom, look=look)
-    fig.savefig(f"{out_base}.png", facecolor=C["bg"])
+    draw(ax, fig, S, ist, T, (r1, r2), zoom=zoom, look=look, view=view, gk_disc=gk_disc)
+    fig.savefig(f"{out_base}.png", facecolor=bgc)
     out.append(f"{out_base}.png")
     can_mp4 = mp4 and animation.writers.is_available("ffmpeg")
     if mp4 and not can_mp4:
         print("ffmpeg absent : MP4 non produit (GIF seulement). Installer ffmpeg pour le MP4.")
     if can_mp4 or gif:
-        anim = animation.FuncAnimation(fig, lambda i: draw(ax, fig, S, i, T, (r1, r2), zoom=zoom, look=look), frames=S["n"], interval=1000 / S["fps"])
+        anim = animation.FuncAnimation(fig, lambda i: draw(ax, fig, S, i, T, (r1, r2), zoom=zoom, look=look, view=view, gk_disc=gk_disc), frames=S["n"], interval=1000 / S["fps"])
         if can_mp4:
-            anim.save(f"{out_base}.mp4", writer=animation.FFMpegWriter(fps=S["fps"], codec="libx264", extra_args=["-pix_fmt", "yuv420p"]), dpi=dpi, savefig_kwargs=dict(facecolor=C["bg"]))
+            anim.save(f"{out_base}.mp4", writer=animation.FFMpegWriter(fps=S["fps"], codec="libx264", extra_args=["-pix_fmt", "yuv420p"]), dpi=dpi, savefig_kwargs=dict(facecolor=bgc))
             out.append(f"{out_base}.mp4")
         if gif:
-            anim.save(f"{out_base}.gif", writer=animation.PillowWriter(fps=S["fps"]), dpi=60, savefig_kwargs=dict(facecolor=C["bg"]))
+            anim.save(f"{out_base}.gif", writer=animation.PillowWriter(fps=S["fps"]), dpi=60, savefig_kwargs=dict(facecolor=bgc))
             out.append(f"{out_base}.gif")
     plt.close(fig)
     return out
@@ -380,6 +398,8 @@ def main(argv=None):
     ap.add_argument("--lang", choices=["fr", "en"], default="fr")
     ap.add_argument("--style", choices=["linkedin", "plain"], default="linkedin")
     ap.add_argument("--look", choices=["charte", "realiste"], default="charte", help="aspect de la scene : pelouse creme (charte) ou verte (realiste)")
+    ap.add_argument("--view", choices=sorted(VIEWS), default="haut", help="angle de camera : haut (vue d'ensemble), diffusion (bas, proche d'une retransmission), coin (oblique)")
+    ap.add_argument("--gk-disc", action="store_true", help="dessiner le disque d'incertitude du gardien non detecte (masque par defaut : il n'entre pas dans la ligne)")
     ap.add_argument("--format", choices=["square", "video"], default="square", help="video = 1920 x 1080 (style plain seulement)")
     ap.add_argument("--moment-json", help="moment deja extrait (out/moment.json) ; sinon il est choisi dans les donnees")
     ap.add_argument("--match", type=int)
@@ -405,7 +425,7 @@ def main(argv=None):
             if sel is None:
                 raise SystemExit("aucun moment ne repond aux criteres ; precisez --match --team --frame")
         m = moment.extract(*sel)
-    for f in render(m, a.out, a.lang, a.style, fact_all10=a.fact_all10, gif=not a.no_gif, mp4=not a.no_mp4, look=a.look, fmt=a.format):
+    for f in render(m, a.out, a.lang, a.style, fact_all10=a.fact_all10, gif=not a.no_gif, mp4=not a.no_mp4, look=a.look, fmt=a.format, view=a.view, gk_disc=a.gk_disc):
         print("ecrit :", f)
 
 

@@ -70,3 +70,54 @@ def test_aucun_joueur_de_champ_n_est_hors_cadre():
     S = R.prepare(sc, 3)
     xmin = min(float(np.nanmin(q["x"])) for q in S["players"] if not q["gk"])
     assert S["xlo"] < xmin - 5
+
+
+@pytest.mark.parametrize("view", ["haut", "diffusion", "coin"])
+def test_angles_de_camera(tmp_path, view):
+    """Chaque angle de camera produit une image, sans donnees SkillCorner."""
+    out = R.render(_scene(), str(tmp_path / "v"), lang="fr", style="plain", gif=False, mp4=False, look="realiste", fmt="video", size=300, view=view)
+    assert out == [str(tmp_path / "v") + ".png"]
+    assert (tmp_path / "v.png").stat().st_size > 3000
+
+
+def test_disque_du_gardien_masque_par_defaut(tmp_path):
+    """Le gardien n'entre pas dans la ligne : son disque d'incertitude n'est dessine que sur demande (gk_disc=True)."""
+    sc = _scene()
+    gk = [p for p in sc["players"] if p["gk"]][0]
+    gk["det"] = [0] * len(gk["det"])
+    gk["r"] = [12.0] * len(gk["r"])
+    sizes = {}
+    for flag in (False, True):
+        R.render(sc, str(tmp_path / f"g{int(flag)}"), lang="fr", style="plain", gif=False, mp4=False, look="realiste", size=300, gk_disc=flag)
+        sizes[flag] = (tmp_path / f"g{int(flag)}.png").read_bytes()
+    assert sizes[False] != sizes[True]
+
+
+def test_fond_sombre_en_realiste_et_creme_en_charte(tmp_path):
+    """Le cadre blanc de la cage doit se detacher : fond sombre pour l'aspect realiste, fond creme de la charte pour l'aspect charte."""
+    from PIL import Image
+    R.render(_scene(), str(tmp_path / "r"), lang="fr", style="plain", gif=False, mp4=False, look="realiste", fmt="video", size=300)
+    R.render(_scene(), str(tmp_path / "c"), lang="fr", style="plain", gif=False, mp4=False, look="charte", fmt="video", size=300)
+    dark = Image.open(tmp_path / "r.png").convert("RGB").getpixel((2, 2))
+    cream = Image.open(tmp_path / "c.png").convert("RGB").getpixel((2, 2))
+    assert sum(dark) / 3 < 70 and sum(cream) / 3 > 230
+
+
+def test_gardien_distinct_et_jamais_derriere_sa_ligne_de_but():
+    """Le gardien porte un maillot different de celui des defenseurs, et une position extrapolee ne le place jamais derriere son but."""
+    for look in ("charte", "realiste"):
+        assert R.LOOKS[look]["gk"] != R.LOOKS[look]["dfd"]
+    sc = _scene()
+    gk = [p for p in sc["players"] if p["gk"]][0]
+    gk["x"] = [-4.0 + 0.1 * i for i in range(len(gk["x"]))]       # position extrapolee hors du terrain, derriere le but
+    gk["y"] = [45.0] * len(gk["y"])
+    S = R.prepare(sc, 3)
+    g = [q for q in S["players"] if q["gk"]][0]
+    assert np.nanmax(g["x"]) <= S["L"] - 0.5 and np.nanmax(np.abs(g["y"])) <= 33.0
+
+
+def test_ballon_pose_au_sol():
+    """Le ballon touche le sol : son point le plus bas est a z = 0 (pas de ballon qui flotte)."""
+    polys, _ = R._ball(10.0, 0.0, R.BALL_R, np.eye(3), "#ffffff", "#1c1917")
+    zmin = min(v[2] for poly in polys for v in poly)
+    assert zmin == pytest.approx(0.0, abs=1e-9)

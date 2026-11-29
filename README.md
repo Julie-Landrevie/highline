@@ -1,62 +1,58 @@
-# highline — La ligne haute est un pari sur le porteur
+# highline: should a team push its defensive line up when the ball carrier is free?
 
-🇫🇷 Français (ce fichier) · 🇬🇧 [English version](README_en.md) — contenu équivalent.
+> A high line is a bet on the ball carrier: it pays if he is pressed, it costs if he is free.
 
-**Faut-il monter sa ligne quand le porteur est libre ?**
+*Français : [README_fr.md](README_fr.md)*
 
-> **La ligne haute est un pari sur le porteur : elle rapporte s'il est pressé, elle coûte s'il est libre.**
+It is the 80th minute, you lead 1-0, and the opposing centre-back has the ball with nobody closing him down. Do you push the line up to squeeze the pitch, or drop and protect the space behind? Coaches decide this in seconds, and analysts usually answer with an average. This project answers it situation by situation.
 
-Analytics Cup 2.0 (SkillCorner × PySport). Données : SkillCorner A-League 2024/25 uniquement (20 matchs, événements dynamiques, Body Pose sur 2 matchs). Aucune donnée externe.
+## The question
 
-## Question
-Monter sa ligne crée des occasions mais expose le dos de la défense. Un staff voit des moyennes ; nous donnons, **situation par situation, le gain, le coût et le bilan**, avec l'incertitude. La fiabilité des positions est un moyen, la décision est le but.
+Pushing the line up wins ground and shortens the pitch. It also exposes the space behind the defence. That bet is not worth the same when the carrier is pressed (he has to play quickly, often backwards) as when he is free (he has time to look for the long ball). On the 20 A-League 2024/25 tracking matches, I measured what a higher line brings and what it costs in each situation, with its uncertainty, and turned it into a tool a staff can read.
 
-## Méthode
-1. **Fiabilité des positions.** Un joueur non détecté a une position extrapolée dont l'erreur croît avec la durée du trou (0,1 m à 0 s, 1,8 m à 5 s, 6 m à 30 s) ; 100 jeux de positions plausibles donnent l'incertitude de la ligne. Les 10 défenseurs de champ ne sont observés que dans 14 % des moments (36 % pour les 4 plus bas) : la ligne est la moyenne des **4 plus bas**.
-2. **Ligne résiduelle.** Toutes les 2 s, par équipe qui défend : ligne moins sa valeur habituelle pour la même position du ballon. Retenus : bloc installé (≥ 5 s), balle à plus de 35 m de la **ligne de but**.
-3. **Gain et coût.** Gain = tirs de l'équipe dans les 15 s ; coût = tirs adverses ; bilan(w) = gain − w·coût. Points de probabilité par écart-type de ligne, **bootstrap par match**, réplication par moitiés de matchs.
-4. **Décision.** Porteur (libre ou pressé, `overall_pressure_start`) × zone × score × minute, cellules d'au moins 400 moments. w* = poids d'un tir concédé au-delà duquel rester bas est préférable.
-5. **Leviers.** Contre-pressing (adversaires à moins de 8 m) contre repli ; coût physique (course > 5,5 m/s dans les 8 s après une perte).
-6. **Contrôles aux règles écrites avant les résultats (GO / À VOIR / NO-GO).** Alignement tracking/événements, tirs, ligne contre celle du fournisseur, **placebo** (5 % d'intervalles excluant 0 attendus), valeur de possession, observation des 4 plus bas (`docs/rapport_full.txt`).
+## Two obstacles
 
-## Résultats
-![Bilan par situation et leviers](docs/figure_1.png)
-| Résultat (points par écart-type de ligne, IC 95 %) | Valeur | Statut |
+**We do not always see the defenders.** This is broadcast tracking: the camera follows the ball. All ten outfield players are detected in only 14 % of moments, and the others are extrapolated. Instead of ignoring that, I simulated the error of each position, so every defensive line carries its own uncertainty (median 0.9 m). The line is the mean of the four deepest outfield defenders.
+
+**A fair comparison.** A line is only comparable when the block is settled. I keep moments where the block has been formed for at least 5 s and the ball is at least 35 m from the defended goal line. Cost is an opponent shot within 15 s; gain is what the higher line brings within 15 s. For each situation (ball carrier free or pressed, zone of the ball, score, minute) I only report a cell if it holds at least 400 moments, and I bootstrap by match so that two moments from the same game are never counted as independent.
+
+## Result
+
+![Figure 1: net balance of a higher line, free versus pressed ball carrier](docs/figure1.png)
+
+| Ball carrier | Net balance of a higher line | Status |
 |---|---|---|
-| Porteur libre : bilan | −0,90 [−1,81 ; −0,02] | établi |
-| Porteur pressé : bilan | +1,43 [+0,52 ; +2,62] | établi |
-| Balle chez l'adversaire : bilan | +2,79 [+1,92 ; +3,72] | établi |
-| Score, minute à situation égale | −0,18 [−0,83 ; +0,47] ; +0,65 [−0,12 ; +1,42] | non concluant |
-| Course de repli rapide (points de %) | +7,6 [+5,5 ; +9,8] | établi |
-| Seulement les 26 % de moments où les 4 plus bas sont détectés | bilan +0,35 [−0,55 ; +1,20] | non établi |
-| Contrôles | alignement 96 % < 0,5 m ; placebo analytique 5 % ; bootstrap 8–11 % | à lire avec prudence |
-| Body Pose (2 matchs) | 86 tirs ; écart min. détectable ≈ 2 | exploratoire |
+| Pressed | +1.43 | established |
+| Free | −0.90 | tendency |
+| Free − pressed | **−2.34** [−3.34 ; −1.42] | established (both halves, 9 variants) |
 
-**Lecture.** La ligne haute rapporte en moyenne, mais cache deux situations opposées : contre un porteur **pressé** elle paie, contre un porteur **libre** elle coûte. Ce qui tranche : la pression sur le porteur, la zone du ballon et, plus faiblement, la minute ; pas le score.
+A higher line pays when the carrier is pressed and costs when he is free. The free-pressed gap is the robust result: it holds in both halves of the data and across nine variants of my own choices (thresholds, block age, cell size). The free-carrier cost alone is a tendency, not a proof. Score and minute do not change the answer.
 
-## Perspective exploratoire : Body Pose
-Sur 2 matchs, aucun intervalle n'exclut 0 et l'écart minimal détectable dépasse les effets : aucune conclusion, quel que soit le seuil (10, 20 ou 30 cm, test post hoc). Sans pose valide (erreur p90 des épaules ≤ 20 cm), un joueur est exclu, jamais imputé. **Hypothèses pré-enregistrées** (`docs/HYPOTHESES_BODYPOSE.md`) : plus de défenseurs tournés vers leur but, ou d'attaquants face au jeu, annoncent plus de tirs adverses.
+## What a staff can do with it
 
-## Outil
-`docs/outil_decision.html` : page autonome **bilingue FR/EN**. On choisit porteur, zone, score, minute et poids w ; elle affiche gain, coût, bilan, ce qui n'est pas établi, et un moment réel en 3D (`--render3d`).
+The decision tool (French/English) takes the situation (pressure on the carrier, ball zone, score, minute, the team's usual line) and returns the net balance of going higher, its interval, and a plain label: established, tendency, or not enough data. It does not tell you what to do; it tells you how much the bet is worth and how sure we are. A static copy without any player positions is online: https://julie-landrevie.github.io/highline/
 
-## Reproduire
+## What is not established
+
+This is association, not causation. There are 20 matches, 3 to 4 per team. There is no ground truth for "good positioning", and my position-error model is partly circular. If I keep only moments where the four deepest defenders are all observed (26 %), the effect is not established: the finding rests on extrapolated positions, and I show it. Separating free from pressed barely improves out-of-sample prediction; the argument is the difference of effect, not a better forecast. Body Pose (2 matches) is exploratory. No staff has validated the tool.
+
+## Run it
+
+Python 3.11. The repository contains no provider data; the code downloads the open data (about 406 MB).
+
 ```
-pip install -r requirements.txt && pip install -e .
-python reproduce.py --mode full --check
+pip install -r requirements.txt
+pip install -e .
 python reproduce.py --mode fast
-pytest
+python -m pytest -q
 ```
-Python 3.11, versions figées (`requirements.txt`) ; données du dépôt ouvert SkillCorner. `highline.api` (`docs/API.md`) lit la table de décision sans les données.
 
-## Limites
-Association, pas causalité ; **la caméra voit surtout les lignes proches du ballon** (à position de balle égale, ligne 3,8 m [2,6 ; 4,9] plus haute quand les 4 plus bas sont détectés, comparaison plus fine que « vu en entier / ensemble » ; sur ces seuls moments, bilan non établi) ; **l'effet vient surtout des moments que le fournisseur ne juge pas en défense organisée** (restreint aux 77 % organisés, il n'exclut plus 0) ; intervalles bootstrap un peu optimistes (placebo : 8 à 11 % excluant 0 pour 5 % attendus) ; une saison.
+Fast mode takes about 90 s and 1.1 GB of memory. Full run: `python reproduce.py --mode full --check`. The tool opens from `out/outil_decision.html`; the 3D scene is made with `python -m highline.render3d --out out/moment3d`.
 
-## Travaux connexes
-Shah (édition 1, `databallpy`), Bekkers & Sahasrabudhe, Choi 2026, Bassek et al. 2025 et Corsie & Swinton 2023 (visibilité et erreur de position), Visual Exploratory Behaviour, VPEP, exPress. Mêmes données : `what-the-camera-saw` (javiersr1996 ; part vue par la caméra, effet de sélection) et `backline` (nowayfootball ; confiance hors caméra), sans lien avec les tirs ni décision ; « The shape of a collective press » (Karayaz) et « He raised his hand » (de Amorim). Nous propageons la fiabilité jusqu'à une décision, distincte de la phase « hors possession » de SkillCorner (18 % de recoupement).
+## Open source and your own data
 
-## Bibliothèques et licences
-numpy, pandas, scipy, matplotlib, requests (BSD / MIT) ; huggingface_hub (Apache 2.0) ; pytest (MIT). Code MIT (`LICENSE.md`).
+`highline/api.py` offers `line_decision(...)`, `observe_line(...)` and `fit_habit(...)`: give it your own tracking (any provider), a team's usual line and a situation, and get the same table and answer. See `docs/API.md`. With club data, the missing pieces are known: more matches per team, the opponent and the system, physical load, and Body Pose beyond two games.
 
-## Déclaration d'usage d'outils d'IA
-Un assistant d’IA (modèle de langage) a aidé à écrire et relire le code et les textes (français et anglais). La question, les hypothèses et les choix d’analyse ont été arrêtés par l’autrice, qui a exécuté et vérifié l’ensemble sur le jeu de données fourni (tests, `reproduce.py --mode full`) et en assume la responsabilité. Aucune donnée externe n’a été utilisée.
+## Declarations
+
+MIT licence. Open-source libraries are listed in `requirements.txt`. Dataset only: SkillCorner A-League 2024/25. I used an AI assistant for coding help and proofreading; the question, choices, checks and wording are mine.
