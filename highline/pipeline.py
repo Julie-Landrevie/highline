@@ -36,13 +36,20 @@ def evidence_table(cell_list, diffs, inter, model_v, lev, phys, rel, pose_res, l
     est = {x["dim"] for x in diffs if x.get("ok")}
     T = i18n.TAB[lang]
     st = lambda ok: T["etab"] if ok else T["sugg"]
+    def cell_ok(dim, lab):
+        # établi = intervalle du bilan (poids 1) hors de ±0,1, comme dans l'outil
+        c = one(dim, lab)
+        if c is None or dim not in est:
+            return False
+        lo, hi = dec.summarize(c, 1.0)["net_ci"]
+        return lo > 0.1 or hi < -0.1
     ic = inter[1]
     f3 = lambda v: f"{v[0]:+.2f} [{v[1]:+.2f} ; {v[2]:+.2f}]"
     rows = [
         (T["rel"], T["rel_v"].format(a=100 * rel["all10"], b=100 * rel["all4"], m=rel["sd_med"]), T["meas"]),
-        (T["libre"], cell_txt("porteur", "libre"), st("porteur" in est)),
-        (T["presse"], cell_txt("porteur", "presse"), st("porteur" in est)),
-        (T["adv"], cell_txt("zone", "adversaire"), st("zone" in est)),
+        (T["libre"], cell_txt("porteur", "libre"), st(cell_ok("porteur", "libre"))),
+        (T["presse"], cell_txt("porteur", "presse"), st(cell_ok("porteur", "presse"))),
+        (T["adv"], cell_txt("zone", "adversaire"), st(cell_ok("zone", "adversaire"))),
         (T["inter"], T["inter_v"].format(s=f3(ic["x_score_c"]), m=f3(ic["x_f_min"])), T["etab"] if inter[0] == "GO" else T["nc"]),
     ]
     if lev:

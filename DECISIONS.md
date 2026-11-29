@@ -34,3 +34,11 @@ Chaque choix de méthode, avec sa raison. **Une décision modifiée n'est jamais
 La version publiee de docs/outil_decision.html ne contient plus la fenetre de 6 s de positions derivees du tracking (regle : depot hors donnees). Le moment 3D reste genere a l'execution. Script : scripts/strip_moment.py.
 
 Les versions du dépôt antérieures au 28 nov. 2026 contiennent une fenêtre de 6 s de positions dérivées du tracking dans la page de l outil (jamais de fichier de positions brutes). Historique conservé : données d origine publiques, extrait minimal.
+
+## Post hoc — Table 1 labels aligned with the tool (29 Nov 2026)
+Not pre-registered. The table labelled the free-carrier row "established" because the
+dimension (carrier) passed the free − pressed test, while the tool and the README called
+the free-carrier net balance a tendency (interval [−1.81; −0.02] reaches 0 once weights
+vary). Rule now used by the table, the tool and the README alike: a cell is "established"
+only if its own net-balance interval (weight 1) lies outside ±0.1. Numbers unchanged;
+only labels change. Full run repeated after the change.

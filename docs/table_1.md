@@ -1,7 +1,7 @@
 | Resultat | Valeur [IC95 %] | Statut |
 |---|---|---|
 | Fiabilite des positions | 10 joueurs observes dans 14 % des moments ; 4 plus bas observes dans 36 % ; incertitude mediane de la ligne 0.9 m | etabli (mesure) |
-| Ligne haute, porteur libre (bilan, points par ecart-type) | -0.90 [-1.81 ; -0.02] | etabli |
+| Ligne haute, porteur libre (bilan, points par ecart-type) | -0.90 [-1.81 ; -0.02] | suggestif |
 | Ligne haute, porteur presse | +1.43 [+0.52 ; +2.62] | etabli |
 | Ligne haute, balle chez l'adversaire | +2.79 [+1.92 ; +3.72] | etabli |
 | Score et minute, a situation egale | interactions : -0.18 [-0.83 ; +0.47] (score), +0.65 [-0.12 ; +1.42] (minute) | non concluant |

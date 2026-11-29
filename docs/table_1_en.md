@@ -1,7 +1,7 @@
 | Result | Value [95% CI] | Status |
 |---|---|---|
 | Position reliability | all 10 players observed in 14% of moments; 4 deepest observed in 36%; median line uncertainty 0.9 m | established (measured) |
-| High line, free carrier (net, points per SD) | -0.90 [-1.81 ; -0.02] | established |
+| High line, free carrier (net, points per SD) | -0.90 [-1.81 ; -0.02] | suggestive |
 | High line, pressed carrier | +1.43 [+0.52 ; +2.62] | established |
 | High line, ball in opponent half | +2.79 [+1.92 ; +3.72] | established |
 | Score and minute, same situation | interactions: -0.18 [-0.83 ; +0.47] (score), +0.65 [-0.12 ; +1.42] (minute) | inconclusive |
