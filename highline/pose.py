@@ -99,7 +99,7 @@ def read_pose(mid):
     if cache.exists():
         return pd.read_pickle(cache)
     from huggingface_hub import hf_hub_download
-    print(f"[{mid}] Body Pose : telechargement / cache HF (~600 Mo)...", flush=True)
+    print(f"[{mid}] Body Pose: downloading / HF cache (~600 MB)...", flush=True)
     zp = hf_hub_download(repo_id=cfg.HF_REPO_ID, filename=f"raw/{mid}.jsonl.zip", repo_type="dataset")
     frame_re = re.compile(rb'^\{\s*"frame"\s*:\s*(\d+)')
     rows = []
