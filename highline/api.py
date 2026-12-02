@@ -1,17 +1,17 @@
-"""API publique : lire une hauteur de ligne avec son incertitude, puis la situation de decision, en quelques lignes.
+"""Public API: read a line height with its uncertainty, then the decision situation, in a few lines.
 
     from highline.api import load_table, line_decision
 
-    table = load_table("out/decision_cells.json")            # ecrit par `python reproduce.py`
-    r = line_decision(table, dist_to_goal=[18, 20, 22, 25, 30, 34, 38, 41, 45, 50],   # 10 joueurs de champ, m de la ligne de but
-                      gap_s=[0, 0, 4, 0, 0, 12, 0, 0, 0, 0],                           # secondes depuis la derniere detection (0 = observe)
-                      habitual_line_m=19.0,                                            # hauteur habituelle pour cette position de balle
-                      ball_x=55.0, carrier="libre", w=1.0)
+    table = load_table("out/decision_cells.json")            # written by `python reproduce.py`
+    r = line_decision(table, dist_to_goal=[18, 20, 22, 25, 30, 34, 38, 41, 45, 50],   # 10 outfield players, m from the goal line
+                      gap_s=[0, 0, 4, 0, 0, 12, 0, 0, 0, 0],                           # seconds since the last detection (0 = observed)
+                      habitual_line_m=19.0,                                            # usual height for this ball position
+                      ball_x=55.0, carrier="free", w=1.0)
     print(r["message"])
 
-Conventions : metres ; distance a la ligne de but du defenseur ; hauteur de ligne = moyenne des 4 plus bas (joueurs de champ).
-Fournisseur de tracking quelconque : seuls des positions et, si on les connait, les durees d'extrapolation sont necessaires.
-Le resultat est une ASSOCIATION observee en A-League 2024/25 : pas une recommandation causale."""
+Conventions: metres; distance to the goal line of the defender; line height = mean of the 4 deepest (outfield players).
+Any tracking provider: only positions and, if known, the extrapolation durations are needed.
+The result is an ASSOCIATION observed in the A-League 2024/25: not a causal recommendation."""
 import json
 from pathlib import Path
 
@@ -25,21 +25,21 @@ __all__ = ["load_table", "observe_line", "fit_habit", "decide", "line_decision"]
 
 
 def load_table(path_or_dict):
-    """Table de decision exportee par le pipeline (decision_cells.json) ; accepte aussi le dict deja charge."""
+    """Decision table exported by the pipeline (decision_cells.json); also accepts an already loaded dict."""
     t = path_or_dict if isinstance(path_or_dict, dict) else json.loads(Path(path_or_dict).read_text(encoding="utf-8"))
     if "cells" not in t or "sd_line" not in t:
-        raise ValueError("table de decision invalide : colonnes 'cells' et 'sd_line' attendues")
+        raise ValueError("invalid decision table: columns 'cells' and 'sd_line' expected")
     return t
 
 
 def observe_line(dist_to_goal, gap_s=None, k=300, seed=0):
-    """Hauteur de ligne (4 plus bas) et son incertitude, a partir des 10 distances au but et de la duree d'extrapolation de chaque joueur."""
+    """Line height (4 deepest) and its uncertainty, from the 10 distances to goal and the extrapolation duration of each player."""
     d = np.asarray(dist_to_goal, float)
     if d.shape != (10,):
-        raise ValueError("il faut les 10 joueurs de champ de l'equipe qui defend")
+        raise ValueError("the 10 outfield players of the defending team are required")
     gaps = np.zeros(10) if gap_s is None else np.asarray(gap_s, float)
     if gaps.shape != (10,):
-        raise ValueError("gap_s doit avoir 10 valeurs (secondes depuis la derniere detection ; 0 = observe)")
+        raise ValueError("gap_s must have 10 values (seconds since the last detection; 0 = observed)")
     rng = np.random.default_rng(seed)
     sd = rel.sigma_of(gaps * cfg.FPS)
     sims = d[None, :] + rng.normal(size=(k, 10)) * sd[None, :]
@@ -53,7 +53,7 @@ def observe_line(dist_to_goal, gap_s=None, k=300, seed=0):
 
 
 def fit_habit(line_m, ball_x, ball_ay=None):
-    """Ajuste la hauteur HABITUELLE d'une equipe selon la position de la balle (meme ajustement quadratique que le pipeline) et retourne une fonction."""
+    """Fits a team's HABITUAL height according to ball position (same quadratic fit as the pipeline) and returns a function."""
     bx = np.asarray(ball_x, float)
     by = np.zeros_like(bx) if ball_ay is None else np.abs(np.asarray(ball_ay, float))
     A = np.column_stack([np.ones(len(bx)), bx, bx ** 2, by])
@@ -68,15 +68,15 @@ def _find(table, key):
     return None
 
 
-def decide(table, carrier="tous", zone="tous", score="tous", minute="tous", w=1.0, residual_m=None):
-    """Gain, cout et bilan d'un bloc plus haut dans une situation. residual_m = ecart a la hauteur habituelle (m) ; sinon : effet d'UN ecart-type.
+def decide(table, carrier="all", zone="all", score="all", minute="all", w=1.0, residual_m=None):
+    """Gain, cost and net balance of a higher block in a situation. residual_m = gap to the usual height (m); otherwise: effect of ONE SD.
 
-    Retourne cost / gain / net (points de probabilite de tir en 15 s), intervalles a 95 % (bootstrap par match), w_star et une etiquette."""
+    Returns cost / gain / net (shot-probability points within 15 s), 95% intervals (bootstrap by match), w_star and a label."""
     key = (carrier, zone, score, minute)
     c = _find(table, key)
     if c is None:
-        ok = sorted({" / ".join(x for x in cc["key"] if x != "tous") or "ensemble" for cc in table["cells"]})
-        raise ValueError(f"situation {key} absente (moins de {table.get('min_cell', 400)} moments). Situations disponibles : {ok[:12]} ...")
+        ok = sorted({" / ".join(x for x in cc["key"] if x != "all") or "overall" for cc in table["cells"]})
+        raise ValueError(f"situation {key} absent (fewer than {table.get('min_cell', 400)} moments). Available situations: {ok[:12]} ...")
     scale = 1.0 if residual_m is None else float(residual_m) / table["sd_line"]
     dr = np.asarray(c["draws"], float)
     net_d = (dr[:, 1] - w * dr[:, 0]) * scale
@@ -93,14 +93,7 @@ def decide(table, carrier="tous", zone="tous", score="tous", minute="tous", w=1.
     wstar = c["gain"] / c["cost"] if (c["cost"] > 0 and c["gain"] > 0) else None
     return dict(key=key, n=c["n"], cost=cost, gain=gain, net=net, net_ci=(lo, hi), w_star=wstar, tag=tag, per_sd=residual_m is None)
 
-
 _MSG = {
-    "fr": dict(
-        up="monter paie", down="monter coute", und="pas tranchable",
-        txt=("Ligne a {line:.1f} m (incertitude {sd:.1f} m ; {n4} des 4 plus bas observes), {rel:+.1f} m par rapport a l'habitude : bilan {net:+.2f} point [{lo:+.2f} ; {hi:+.2f}] de probabilite de tir en 15 s "
-             "(gain {gain:+.2f}, cout {cost:+.2f}) -> {tag}."),
-        warn_low="Incertitude de la ligne elevee : la hauteur peut etre fausse de plusieurs metres (positions extrapolees).",
-        warn_sign="Le signe de l'ecart a l'habitude n'est assure que dans {p:.0f} % des tirages de positions plausibles."),
     "en": dict(
         up="going up pays", down="going up costs", und="cannot tell",
         txt=("Line at {line:.1f} m (uncertainty {sd:.1f} m; {n4} of the 4 deepest observed), {rel:+.1f} m versus usual: net {net:+.2f} points [{lo:+.2f} ; {hi:+.2f}] of shot probability within 15 s "
@@ -110,11 +103,11 @@ _MSG = {
 }
 
 
-def line_decision(table, dist_to_goal, habitual_line_m, ball_x, carrier="libre", gap_s=None, score="tous", minute="tous", w=1.0, lang="fr", seed=0):
-    """Tout en un : hauteur de ligne observee + incertitude + ecart a l'habitude + bilan de la situation + avertissements de fiabilite."""
+def line_decision(table, dist_to_goal, habitual_line_m, ball_x, carrier="free", gap_s=None, score="all", minute="all", w=1.0, lang="en", seed=0):
+    """All in one: observed line height + uncertainty + gap to the usual height + net balance of the situation + reliability warnings."""
     if ball_x < 35:
-        raise ValueError("hors perimetre : le tableau ne couvre que les moments ou la balle est a plus de 35 m du but de l'equipe qui defend")
-    zone = "adversaire" if ball_x >= 70 else "milieu"
+        raise ValueError("out of scope: the table only covers moments where the ball is more than 35 m from the goal of the defending team")
+    zone = "opponent" if ball_x >= 70 else "midfield"
     o = observe_line(dist_to_goal, gap_s, seed=seed)
     resid = o["line_m"] - habitual_line_m
     d = decide(table, carrier, zone, score, minute, w, residual_m=resid)

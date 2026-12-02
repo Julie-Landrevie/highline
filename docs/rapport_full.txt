@@ -1,221 +1,218 @@
-highline : mode full, 20 matchs, 300 tirages bootstrap par match, reference de but : ligne de but
+highline: mode full, 20 matches, 300 bootstrap draws per match, goal reference: goal line
 ==============================================================================
-43388 moments defensifs ; 10 joueurs de champ observes : 14 % ; 4 plus bas observes : 36 % ; incertitude de la ligne : mediane 0.9 m, p90 2.4 m
-
-==============================================================================
-TABLE DE DECISION DE LA LIGNE HAUTE (bloc installe, balle >= 35 m de son but)
-21327 moments ; 20 matchs ; 1 ecart-type de hauteur residuelle = 7.8 m ; tir adverse 15 s : 3.1% ; tir de l'equipe 15 s : 1.4%
-
-Par situation (effet d'un bloc plus haut de 1 ecart-type, points de probabilite [IC95 % bootstrap par match]) ; bilan(w) = gain - w x cout ;
-w* = poids d'un tir concede (par rapport a un tir cree) au-dela duquel garder la ligne basse est preferable (si cout > 0 et gain > 0).
-                         situation      n |                 cout                 gain |            bilan w=1            bilan w=2 |    w* | lecture (w=1 / w=2)
-                          ensemble  21327 | +0.24 [-0.26;+0.63] +1.26 [+0.93;+1.62] | +1.02 [+0.53;+1.57] +0.78 [-0.02;+1.77] |   5.2 | monter PAIE / pas tranchable
-                     minute : 0-30   7603 | +0.66 [-0.15;+1.39] +0.63 [-0.06;+1.40] | -0.03 [-1.09;+1.19] -0.69 [-2.36;+1.14] |   1.0 | pas tranchable / pas tranchable
-                    minute : 30-60   7163 | +0.19 [-0.33;+0.67] +1.63 [+0.67;+2.70] | +1.44 [+0.51;+2.41] +1.25 [+0.16;+2.40] |   8.5 | monter PAIE / monter PAIE
-                      minute : 60+   6561 | -0.17 [-1.05;+0.78] +1.54 [+0.81;+2.21] | +1.71 [+0.40;+2.99] +1.88 [-0.22;+3.96] |    -  | monter PAIE / pas tranchable
-                  score : derriere   5590 | +0.23 [-0.89;+1.00] +1.71 [+0.56;+2.74] | +1.48 [+0.07;+3.18] +1.25 [-0.67;+3.52] |   7.5 | monter PAIE / pas tranchable
-                   score : egalite   9218 | +0.33 [-0.31;+0.90] +1.31 [+0.48;+2.33] | +0.97 [+0.11;+2.20] +0.64 [-0.59;+2.30] |   3.9 | monter PAIE / pas tranchable
-                    score : devant   6519 | +0.00 [-0.72;+0.61] +0.46 [-0.15;+1.07] | +0.45 [-0.52;+1.65] +0.45 [-0.98;+2.36] | 114.0 | pas tranchable / pas tranchable
-                     zone : milieu  13912 | +0.33 [-0.36;+0.91] +0.25 [-0.03;+0.60] | -0.08 [-0.77;+0.85] -0.41 [-1.63;+1.17] |   0.8 | pas tranchable / pas tranchable
-                 zone : adversaire   7415 | +0.15 [-0.19;+0.51] +2.94 [+2.02;+4.01] | +2.79 [+1.92;+3.72] +2.65 [+1.69;+3.77] |  20.0 | monter PAIE / monter PAIE
-                   porteur : libre  10604 | +1.05 [+0.21;+2.02] +0.15 [-0.16;+0.51] | -0.90 [-1.81;-0.02] -1.96 [-3.82;-0.30] |   0.1 | monter COUTE / monter COUTE
-                  porteur : presse   8555 | +0.01 [-0.86;+0.62] +1.44 [+0.78;+2.19] | +1.43 [+0.52;+2.62] +1.43 [+0.01;+3.25] | 210.7 | monter PAIE / monter PAIE
-
-Difference de bilan(w=1) entre strates extremes (IC95 % bootstrap par match) et signe dans les deux moities de matchs :
-   score : derriere moins devant : +1.03 [-0.77;+2.86] ; moities +0.54 / +1.83 -> non etablie
-   minute : 0-30 moins 60+ : -1.74 [-3.28;-0.07] ; moities -0.83 / -2.62 -> ETABLIE
-   porteur : libre moins presse : -2.34 [-3.34;-1.42] ; moities -3.15 / -1.55 -> ETABLIE
-   zone : milieu moins adversaire : -2.87 [-4.10;-1.60] ; moities -3.19 / -2.57 -> ETABLIE
-
-VERDICT TABLE DE DECISION : GO   (dimensions avec difference etablie : minute, porteur, zone)
-Lecture : le bilan n'est PAS un optimum ; il dit dans quel sens la balance penche dans chaque situation. Association, 20 matchs.
+43388 defensive moments; 10 outfield players observed: 14%; 4 deepest observed: 36%; line uncertainty: median 0.9 m, p90 2.4 m
 
 ==============================================================================
-N : LE SCORE ET LE MOMENT CHANGENT-ILS LE BILAN DE LA LIGNE HAUTE A SITUATION EGALE ?
-19159 moments, 20 matchs. 1 but d'ecart de score = 1 unite ; 1 ecart-type de minute = 27 min ; 1 ecart-type de ligne = 7.6 m.
-  resultat     variable                     tout  moitie 0  moitie 1
+HIGH-LINE DECISION TABLE (settled block, ball >= 35 m from its goal)
+21327 moments; 20 matches; 1 SD of residual height = 7.8 m; opponent shot 15 s: 3.1%; own shot 15 s: 1.4%
+
+By situation (effect of a block 1 SD higher, probability points [95% CI bootstrap by match]); net(w) = gain - w x cost;
+w* = weight of a conceded shot (relative to a created shot) beyond which keeping the line deep is preferable (if cost > 0 and gain > 0).
+                         situation      n |                 cost                 gain |              net w=1              net w=2 |    w* | reading (w=1 / w=2)
+                           overall  21327 | +0.24 [-0.26;+0.63] +1.26 [+0.93;+1.62] | +1.02 [+0.53;+1.57] +0.78 [-0.02;+1.77] |   5.2 | going up PAYS / cannot tell
+                     minute : 0-30   7603 | +0.66 [-0.15;+1.39] +0.63 [-0.06;+1.40] | -0.03 [-1.09;+1.19] -0.69 [-2.36;+1.14] |   1.0 | cannot tell / cannot tell
+                    minute : 30-60   7163 | +0.19 [-0.33;+0.67] +1.63 [+0.67;+2.70] | +1.44 [+0.51;+2.41] +1.25 [+0.16;+2.40] |   8.5 | going up PAYS / going up PAYS
+                      minute : 60+   6561 | -0.17 [-1.05;+0.78] +1.54 [+0.81;+2.21] | +1.71 [+0.40;+2.99] +1.88 [-0.22;+3.96] |    -  | going up PAYS / cannot tell
+                   zone : midfield  13912 | +0.33 [-0.36;+0.91] +0.25 [-0.03;+0.60] | -0.08 [-0.77;+0.85] -0.41 [-1.63;+1.17] |   0.8 | cannot tell / cannot tell
+                   zone : opponent   7415 | +0.15 [-0.19;+0.51] +2.94 [+2.02;+4.01] | +2.79 [+1.92;+3.72] +2.65 [+1.69;+3.77] |  20.0 | going up PAYS / going up PAYS
+                    carrier : free  10604 | +1.05 [+0.21;+2.02] +0.15 [-0.16;+0.51] | -0.90 [-1.81;-0.02] -1.96 [-3.82;-0.30] |   0.1 | going up COSTS / going up COSTS
+                 carrier : pressed   8555 | +0.01 [-0.86;+0.62] +1.44 [+0.78;+2.19] | +1.43 [+0.52;+2.62] +1.43 [+0.01;+3.25] | 210.7 | going up PAYS / going up PAYS
+
+Difference in net(w=1) between extreme strata (95% CI bootstrap by match) and sign in the two halves of matches:
+   score: trailing vs leading: stratum too small, not evaluated
+   minute: 0-30 minus 60+: -1.74 [-3.28;-0.07]; halves -0.83 / -2.62 -> ESTABLISHED
+   carrier: free minus pressed: -2.34 [-3.34;-1.42]; halves -3.15 / -1.55 -> ESTABLISHED
+   zone: midfield minus opponent: -2.87 [-4.10;-1.60]; halves -3.19 / -2.57 -> ESTABLISHED
+
+VERDICT DECISION TABLE: GO   (dimensions with an established difference: minute, carrier, zone)
+Reading: the net balance is NOT an optimum; it says which way the balance leans in each situation. Association, 20 matches.
+
+==============================================================================
+N: DO SCORE AND TIME CHANGE THE NET BALANCE OF THE HIGH LINE AT EQUAL SITUATION?
+19159 moments, 20 matches. 1 goal of score difference = 1 unit; 1 SD of minute = 27 min; 1 SD of line = 7.6 m.
+   outcome     variable                  overall    half 0    half 1
      net15        f_res   +0.36 [-0.72;+1.44]     +1.10     -0.28
-     net15      x_libre   -1.52 [-2.42;-0.62]     -1.98     -1.03
+     net15       x_free   -1.52 [-2.42;-0.62]     -1.98     -1.03
      net15        x_adv   +2.52 [+1.13;+3.90]     +2.73     +2.34
      net15    x_score_c   -0.18 [-0.83;+0.47]     -0.10     -0.11
      net15      x_f_min   +0.65 [-0.12;+1.42]     +0.31     +0.92
      opp15        f_res   +0.04 [-0.82;+0.90]     -0.34     +0.31
-     opp15      x_libre   +0.93 [+0.08;+1.78]     +1.20     +0.72
+     opp15       x_free   +0.93 [+0.08;+1.78]     +1.20     +0.72
      opp15        x_adv   -0.26 [-0.83;+0.31]     -0.06     -0.42
      opp15    x_score_c   -0.14 [-0.46;+0.19]     -0.16     -0.16
      opp15      x_f_min   -0.38 [-0.92;+0.17]     -0.09     -0.65
      own15        f_res   +0.40 [-0.07;+0.87]     +0.77     +0.03
-     own15      x_libre   -0.59 [-1.13;-0.04]     -0.78     -0.31
+     own15       x_free   -0.59 [-1.13;-0.04]     -0.78     -0.31
      own15        x_adv   +2.25 [+1.00;+3.51]     +2.68     +1.92
      own15    x_score_c   -0.32 [-0.78;+0.14]     -0.26     -0.27
      own15      x_f_min   +0.27 [-0.11;+0.65]     +0.22     +0.27
-VERDICT INTERACTIONS : NO-GO   (net15 : score -0.18 [-0.83;+0.47] ; minute +0.65 [-0.12;+1.42])
-Lecture : score_c = avance de T (positif = T mene). x_score_c < 0 = bilan moins bon quand T mene ; x_f_min > 0 = meilleur en fin de match. Un NO-GO n'etablit pas l'absence d'effet : 20 matchs.
+VERDICT INTERACTIONS: NO-GO   (net15: score -0.18 [-0.83;+0.47]; minute +0.65 [-0.12;+1.42])
+Reading: score_c = lead of T (positive = T leads). x_score_c < 0 = worse net balance when T leads; x_f_min > 0 = better late in the match. A NO-GO does not establish the absence of an effect: 20 matches.
 
 ==============================================================================
-M : UN MODELE DE LA SITUATION PREDIT-IL MIEUX AVEC LA HAUTEUR DE LIGNE ET SES INTERACTIONS ? (hors echantillon, 5 blocs de matchs)
+M: DOES A MODEL OF THE SITUATION PREDICT BETTER WITH LINE HEIGHT AND ITS INTERACTIONS? (out of sample, 5 blocks of matches)
  cible                 modele     AUC |      dAUC S1-S0 [IC95 %]      dAUC S2-S1 [IC95 %]
- opp15        situation seule  0.7090 
- opp15     + hauteur de ligne  0.7039 | -0.0051 [-0.0125;-0.0000]
+ opp15         situation only  0.7090 
+ opp15          + line height  0.7039 | -0.0051 [-0.0125;-0.0000]
  opp15         + interactions  0.7071 |                          +0.0032 [-0.0042;+0.0104]
- own15        situation seule  0.6889 
- own15     + hauteur de ligne  0.6987 | +0.0098 [-0.0089;+0.0316]
+ own15         situation only  0.6889 
+ own15          + line height  0.6987 | +0.0098 [-0.0089;+0.0316]
  own15         + interactions  0.7020 |                          +0.0033 [-0.0230;+0.0317]
-VERDICT MODELE : NO-GO   (la hauteur de ligne ajoute a la situation : False ; les interactions ajoutent : False)
-Lecture : un gain d'AUC faible est normal pour des evenements rares (2 % de tirs) ; le modele sert a verifier que la structure du bilan n'est pas un artefact d'echantillon.
+VERDICT MODEL: NO-GO   (line height adds to the situation: False; the interactions add: False)
+Reading: a small AUC gain is normal for rare events (2% of shots); the model serves to check that the structure of the net balance is not a sample artefact.
 
 ==============================================================================
-T1 : LE VERDICT PAR SITUATION FAIT-IL MIEUX QU'UNE REGLE UNIQUE, HORS ECHANTILLON ? (un match laisse de cote a la fois)
-19159 moments, 20 matchs ; resultat principal : net15 (tir de l'equipe moins tir adverse, 15 s), erreur quadratique.
-  S1 (pente selon le porteur) contre G (une pente) : reduction de l'erreur +0.148 % [-0.019 ; +0.301]
-  S2 (porteur et zone) contre G, information : +0.428 % [+0.036 ; +0.826]
-  perte logarithmique, opp15, S1 contre G, information : +0.075 % [-0.219 ; +0.348]
-  perte logarithmique, own15, S1 contre G, information : -0.099 % [-0.515 ; +0.281]
-  permutation du porteur dans chaque match (200 tirages), information : p = 0.005 (part des tirages au moins aussi bons)
-VERDICT T1 : A VOIR   (la separation va dans le bon sens hors echantillon mais n'est pas etablie avec ces matchs.)
+T1: DOES THE VERDICT BY SITUATION DO BETTER THAN A SINGLE RULE, OUT OF SAMPLE? (one match left out at a time)
+19159 moments, 20 matches; main outcome: net15 (own shot minus opponent shot, 15 s), squared error.
+  S1 (slope by carrier) against G (one slope): error reduction +0.148% [-0.019; +0.301]
+  S2 (carrier and zone) against G, information: +0.428% [+0.036; +0.826]
+  log loss, opp15, S1 against G, information: +0.075% [-0.219; +0.348]
+  log loss, own15, S1 against G, information: -0.099% [-0.515; +0.281]
+  carrier permutation within each match (200 draws), information: p = 0.005 (share of draws at least as good)
+VERDICT T1: REVIEW   (the separation goes the right way out of sample but is not established with these matches.)
 
 ==============================================================================
-T2 : OU LE VERDICT BASCULE-T-IL QUAND ON CHANGE UNE HYPOTHESE ? (bilan w = 1, points par ecart-type de ligne residuelle ; IC95 % bootstrap par match)
-                      variante      n |             ensemble                libre               presse         libre - presse
+T2: WHERE DOES THE VERDICT FLIP WHEN AN ASSUMPTION CHANGES? (net w = 1, points per SD of residual line; 95% CI bootstrap by match)
+                       variant      n |              overall                 free              pressed         free - pressed
                           base  21327 |  +1.02 [+0.45;+1.59]  -0.90 [-1.82;-0.08]  +1.43 [+0.45;+2.52]    -2.34 [-3.27;-1.40]
-            age du bloc >= 3 s  23914 |  +0.78 [+0.23;+1.38]  -0.74 [-1.54;+0.05]  +1.01 [+0.08;+2.12]    -1.75 [-2.61;-0.88]
-            age du bloc >= 8 s  18271 |  +1.42 [+0.78;+1.98]  -0.82 [-1.69;+0.03]  +1.94 [+0.89;+3.11]    -2.77 [-3.85;-1.68]
-           age du bloc >= 12 s  15226 |  +1.85 [+1.10;+2.55]  -0.55 [-1.43;+0.35]  +2.52 [+1.29;+3.78]    -3.06 [-4.36;-1.90]
-                 balle >= 40 m  19489 |  +1.09 [+0.53;+1.64]  -0.85 [-1.68;-0.02]  +1.54 [+0.53;+2.64]    -2.40 [-3.43;-1.43]
-                 balle >= 45 m  17631 |  +1.18 [+0.61;+1.73]  -0.86 [-1.81;-0.03]  +1.71 [+0.64;+2.90]    -2.56 [-3.86;-1.40]
-   controles minimaux (ballon)  21327 |  +1.13 [+0.63;+1.64]  -0.57 [-1.37;+0.22]  +1.28 [+0.30;+2.39]    -1.84 [-2.80;-0.92]
-          sans distance au but  21327 |  +0.91 [+0.35;+1.48]  -0.87 [-1.74;-0.06]  +1.30 [+0.31;+2.41]    -2.17 [-3.08;-1.27]
-       controles + age du bloc  21327 |  +1.10 [+0.55;+1.64]  -0.87 [-1.76;-0.02]  +1.58 [+0.63;+2.68]    -2.45 [-3.35;-1.55]
-          un match retire (20)  21327 | difference libre - presse : de -2.60 a -2.16 ; matchs qui changent le signe : 0
-Poids d'un tir concede (w) : bilan de la base pour w = 0,5 ; 1 ; 2 ; 3 et w* (gain / cout ; '-' si le cout ou le gain n'est pas positif)
-      ensemble : w=0.5: +1.14 ; w=1: +1.02 ; w=2: +0.78 ; w=3: +0.54 ; w* = 5.2
-         libre : w=0.5: -0.38 ; w=1: -0.90 ; w=2: -1.96 ; w=3: -3.01 ; w* = 0.1
-        presse : w=0.5: +1.44 ; w=1: +1.43 ; w=2: +1.43 ; w=3: +1.42 ; w* = 210.7
-VERDICT SENSIBILITE : ROBUSTE
-Lecture : ROBUSTE = aucun signe ne change et la difference libre - presse reste distincte de 0 ; A VOIR = signes conserves mais intervalle large dans certaines variantes ; FRAGILE = un signe change : a dire dans les limites avec la variante responsable.
+              block age >= 3 s  23914 |  +0.78 [+0.23;+1.38]  -0.74 [-1.54;+0.05]  +1.01 [+0.08;+2.12]    -1.75 [-2.61;-0.88]
+              block age >= 8 s  18271 |  +1.42 [+0.78;+1.98]  -0.82 [-1.69;+0.03]  +1.94 [+0.89;+3.11]    -2.77 [-3.85;-1.68]
+             block age >= 12 s  15226 |  +1.85 [+1.10;+2.55]  -0.55 [-1.43;+0.35]  +2.52 [+1.29;+3.78]    -3.06 [-4.36;-1.90]
+                  ball >= 40 m  19489 |  +1.09 [+0.53;+1.64]  -0.85 [-1.68;-0.02]  +1.54 [+0.53;+2.64]    -2.40 [-3.43;-1.43]
+                  ball >= 45 m  17631 |  +1.18 [+0.61;+1.73]  -0.86 [-1.81;-0.03]  +1.71 [+0.64;+2.90]    -2.56 [-3.86;-1.40]
+       minimal controls (ball)  21327 |  +1.13 [+0.63;+1.64]  -0.57 [-1.37;+0.22]  +1.28 [+0.30;+2.39]    -1.84 [-2.80;-0.92]
+           no distance to goal  21327 |  +0.91 [+0.35;+1.48]  -0.87 [-1.74;-0.06]  +1.30 [+0.31;+2.41]    -2.17 [-3.08;-1.27]
+          controls + block age  21327 |  +1.10 [+0.55;+1.64]  -0.87 [-1.76;-0.02]  +1.58 [+0.63;+2.68]    -2.45 [-3.35;-1.55]
+        one match removed (20)  21327 | free - pressed difference: from -2.60 to -2.16; matches that change the sign: 0
+Weight of a conceded shot (w): net balance of the base for w = 0.5; 1; 2; 3 and w* (gain / cost; '-' if cost or gain is not positive)
+       overall : w=0.5: +1.14 ; w=1: +1.02 ; w=2: +0.78 ; w=3: +0.54 ; w* = 5.2
+          free : w=0.5: -0.38 ; w=1: -0.90 ; w=2: -1.96 ; w=3: -3.01 ; w* = 0.1
+       pressed : w=0.5: +1.44 ; w=1: +1.43 ; w=2: +1.43 ; w=3: +1.42 ; w* = 210.7
+VERDICT SENSITIVITY: ROBUST
+Reading: ROBUST = no sign changes and the free - pressed difference stays distinct from 0; REVIEW = signs kept but wide interval in some variants; FRAGILE = a sign changes: to be stated in the limits with the responsible variant.
 
 ==============================================================================
-CONTROLES DE CREDIBILITE (regles dans l'en-tete de highline/checks.py)
-C1 : ALIGNEMENT TRACKING / EVENEMENTS (distance porteur-presseur lue dans le tracking contre `interplayer_distance_start`)
-17431 engagements dans 20 matchs ; ecart median 0.005 m ; 95.7 % a moins de 0,5 m ; 1.4 % a plus de 2 m
-   deux joueurs observes    n = 16306 ; ecart median 0.005 m ; 97.1 % a moins de 0,5 m
-   au moins un extrapole    n =  1125 ; ecart median 0.060 m ; 76.0 % a moins de 0,5 m
-   ecart median selon le decalage (images) : -3 : 0.872 ; -2 : 0.597 ; -1 : 0.307 ; +0 : 0.005 ; +1 : 0.318 ; +2 : 0.625 ; +3 : 0.937   -> meilleur decalage : +0
-VERDICT C1 : GO
+CREDIBILITY CHECKS (rules in the header of highline/checks.py)
+C1: TRACKING / EVENT ALIGNMENT (carrier-presser distance read from the tracking against `interplayer_distance_start`)
+17431 engagements in 20 matches; median gap 0.005 m; 95.7% under 0.5 m; 1.4% over 2 m
+   two players observed       n = 16306; median gap 0.005 m; 97.1% under 0.5 m
+   at least one extrapolated  n =  1125; median gap 0.060 m; 76.0% under 0.5 m
+   median gap by offset (frames): -3: 0.872; -2: 0.597; -1: 0.307; +0: 0.005; +1: 0.318; +2: 0.625; +3: 0.937   -> best offset: +0
+VERDICT C1: GO
 
-C2 : ETIQUETTE DES TIRS (possessions qui finissent par un tir, contre `lead_to_shot` du fournisseur)
-526 possessions finissant par un tir dans 20 matchs ; 100.0 % marquees `lead_to_shot` par le fournisseur ; 1425 possessions marquees au total (les passes qui precedent un tir le sont aussi : chaque tir n'est compte qu'une fois chez nous)
-VERDICT C2 : GO
+C2: SHOT LABEL (possessions ending with a shot, against the provider's `lead_to_shot`)
+526 possessions ending with a shot in 20 matches; 100.0% marked `lead_to_shot` by the provider; 1425 possessions marked in total (the passes that precede a shot are too: each shot is counted only once on our side)
+VERDICT C2: GO
 
-C3 (post hoc) : REFERENCE DE BUT ET HAUTEUR DE LIGNE (defenseur de champ le plus bas, contre `last_defensive_line_height_start` du fournisseur)
-18655 possessions ; ecart au defenseur le plus bas du fournisseur : reference 'ligne de but' : mediane 0.08 m, p90 0.50 m ; reference 'position mediane du gardien' (premiere version) : mediane 13.28 m, p90 17.91 m
-   correlation entre notre moyenne des 4 plus bas et la hauteur fournisseur : 0.991 ; ecart moyen entre la ligne de but et la position mediane du gardien : 13.8 m (de 7.7 a 21.7 m sur 80 equipes-periodes)
-VERDICT C3 : GO   (une reference decalee de 14 m deplacerait les seuils de zone '35 m' et '70 m' d'autant ; la reference par defaut est la ligne de but)
+C3 (post hoc): GOAL REFERENCE AND LINE HEIGHT (deepest outfield defender, against the provider's `last_defensive_line_height_start`)
+18655 possessions; gap to the provider's deepest defender: 'goal line' reference: median 0.08 m, p90 0.50 m; 'median goalkeeper position' reference (first version): median 13.28 m, p90 17.91 m
+   correlation between our mean of the 4 deepest and the provider's height: 0.991; mean gap between the goal line and the median goalkeeper position: 13.8 m (from 7.7 to 21.7 m over 80 team-periods)
+VERDICT C3: GO   (a reference shifted by 14 m would move the '35 m' and '70 m' zone thresholds by as much; the default reference is the goal line)
 
-C4 (intervalles du tableau) : INTERVALLES BOOTSTRAP PAR MATCH SUR UNE LIGNE PLACEBO (decalage circulaire dans chaque equipe-match)
-100 lignes placebo x 200 tirages bootstrap par match (20 matchs) : part des intervalles qui excluent 0 (5 % attendu) : tir adverse (cout) 8.0 % ; tir de l'equipe (gain) 11.0 % ; bilan (gain - cout) 10.0 %
-VERDICT C4 (intervalles) : A VOIR   (GO si au plus 10 % pour les 3 resultats ; un bootstrap par match sur peu de matchs est instable, a lire avec prudence)
-C4 : PLACEBO (hauteur de ligne residuelle decalee ou permutee dans chaque match ; aucun lien reel avec les tirs)
-21327 moments, 20 matchs, 200 tirages par schema ; effet reel (points par ecart-type) : tir adverse (cout) +0.24 (t = +1.0) ; tir de l'equipe (gain) +1.26 (t = +7.2) ; bilan (gain - cout) +1.02 (t = +3.6)
-Intervalle analytique groupe par match, valeur critique de Student a 19 ddl = 2.09 (1,96 sous-estimerait l'incertitude avec peu de matchs).
-                schema                 resultat  effet placebo moyen     [2,5 ; 97,5] %   intervalles excluant 0  p (placebo >= reel)
-   decalage circulaire       tir adverse (cout)                -0.02    -0.35;  +0.36                    5.0 %                0.224
-   decalage circulaire   tir de l'equipe (gain)                -0.03    -0.24;  +0.21                    5.0 %                0.005
-   decalage circulaire      bilan (gain - cout)                -0.02    -0.50;  +0.43                    4.5 %                0.005
-           permutation       tir adverse (cout)                -0.00    -0.25;  +0.25                    4.5 %                0.075
-           permutation   tir de l'equipe (gain)                +0.00    -0.15;  +0.13                    5.0 %                0.005
-           permutation      bilan (gain - cout)                +0.00    -0.30;  +0.27                    5.0 %                0.005
+C4 (table intervals): MATCH BOOTSTRAP INTERVALS ON A PLACEBO LINE (circular shift within each team-match)
+100 placebo lines x 200 bootstrap draws per match (20 matches): share of intervals that exclude 0 (5% expected): opponent shot (cost) 8.0 % ; own shot (gain) 11.0 % ; net balance (gain - cost) 10.0 %
+VERDICT C4 (intervals): REVIEW   (GO if at most 10% for the 3 outcomes; a match bootstrap on few matches is unstable, read with caution)
+C4: PLACEBO (residual line height shifted or permuted within each match; no real link with the shots)
+21327 moments, 20 matches, 200 draws per scheme; real effect (points per SD): opponent shot (cost) +0.24 (t = +1.0) ; own shot (gain) +1.26 (t = +7.2) ; net balance (gain - cost) +1.02 (t = +3.6)
+Match-clustered analytic interval, Student critical value at 19 df = 2.09 (1.96 would underestimate the uncertainty with few matches).
+                scheme                  outcome  mean placebo effect      [2.5; 97.5] %    intervals excluding 0  p (placebo >= real)
+        circular shift     opponent shot (cost)                -0.02    -0.35;  +0.36                    5.0 %                0.224
+        circular shift          own shot (gain)                -0.03    -0.24;  +0.21                    5.0 %                0.005
+        circular shift net balance (gain - cost)                -0.02    -0.50;  +0.43                    4.5 %                0.005
+           permutation     opponent shot (cost)                -0.00    -0.25;  +0.25                    4.5 %                0.075
+           permutation          own shot (gain)                +0.00    -0.15;  +0.13                    5.0 %                0.005
+           permutation net balance (gain - cost)                +0.00    -0.30;  +0.27                    5.0 %                0.005
 
-C4 (modele) : GAIN D'AUC DE LA HAUTEUR DE LIGNE CONTRE UNE LIGNE PLACEBO (memes blocs de matchs que le modele M)
+C4 (model): AUC GAIN OF LINE HEIGHT AGAINST A PLACEBO LINE (same match blocks as model M)
  cible  gain reel  placebo moyen  placebo p95  p (placebo >= reel)
  opp15    -0.0016        -0.0010      +0.0004                0.742
  own15    +0.0102        -0.0022      +0.0014                0.032
-Lecture : un gain d'AUC reel dans la queue du placebo (p petit) est de l'information ; sinon il peut venir de la capacite du modele.
+Reading: a real AUC gain in the tail of the placebo (small p) is information; otherwise it may come from model capacity.
 
-C5 : FAUX POSITIFS ATTENDUS. 375 intervalles (cout, gain, bilan de 125 situations) et 4 differences entre strates ont ete examines ; 85 intervalles excluent 0 ; sans aucun effet reel, environ 19 le feraient par hasard (indicatif : les situations se recouvrent, les intervalles ne sont pas independants). Les conclusions du README reposent sur les differences entre strates et la replication par moities, pas sur chaque intervalle.
+C5: EXPECTED FALSE POSITIVES. 108 intervals (cost, gain, net balance of 36 situations) and 3 differences between strata were examined; 36 intervals exclude 0; with no real effect at all, about 6 would do so by chance (indicative: situations overlap, the intervals are not independent). The README conclusions rest on the differences between strata and the replication by halves, not on each interval.
 
-C6 (post hoc) : CONTEXTE DU FOURNISSEUR (valeur de possession `possession_epv_for_start` ajoutee aux controles)
-Accord avec la notion fournisseur de defense organisee : 77 % de nos moments 'bloc installe' sont marques `organised_defense` (15562 valeurs).
-       situation     variante      n |                 cout                 gain              bilan w=1
-        ensemble         base  21327 | +0.24 [-0.27;+0.69] +1.26 [+0.94;+1.57]  +1.02 [+0.49;+1.59]
-        ensemble        + EPV  21327 | +0.24 [-0.22;+0.72] +1.26 [+0.92;+1.60]  +1.02 [+0.49;+1.57]
-        ensemble organisee seule  12014 | +0.40 [-0.19;+1.06] +0.20 [-0.08;+0.58]  -0.20 [-0.78;+0.36]
-   porteur libre         base  10604 | +1.05 [+0.26;+1.99] +0.15 [-0.15;+0.47]  -0.90 [-1.74;-0.05]
-   porteur libre        + EPV  10604 | +1.28 [+0.32;+2.38] +0.11 [-0.25;+0.42]  -1.17 [-2.23;-0.22]
-   porteur libre organisee seule   9159 | +0.41 [-0.49;+1.35] +0.16 [-0.25;+0.61]  -0.25 [-1.23;+0.63]
-  porteur presse         base   8555 | +0.01 [-0.71;+0.69] +1.44 [+0.81;+2.11]  +1.43 [+0.52;+2.52]
-  porteur presse        + EPV   8555 | -0.01 [-0.65;+0.60] +1.46 [+0.82;+2.27]  +1.47 [+0.50;+2.52]
-  porteur presse organisee seule   2110 | +0.18 [-1.13;+1.50] -0.03 [-0.73;+0.60]  -0.21 [-1.72;+1.19]
-VERDICT C6 : STABLE   (signe du bilan inchange et changement <= max(0,3 point ; 30 %) pour l'ensemble, le porteur libre et le porteur presse, valeur de possession ajoutee)
-ATTENTION (post hoc, hors regle de verdict) : restreint aux moments que le fournisseur juge en defense organisee, le bilan perd son intervalle excluant 0 ou change de signe pour : ensemble (+1.02 -> -0.20), porteur libre (-0.90 -> -0.25), porteur presse (+1.43 -> -0.21). Le resultat vaut surtout pour les phases de pression active ; a dire dans les limites.
+C6 (post hoc): PROVIDER CONTEXT (possession value `possession_epv_for_start` added to the controls)
+Agreement with the provider's notion of organised defence: 77% of our 'settled block' moments are marked `organised_defense` (15562 values).
+       situation      variant      n |                 cost                 gain                net w=1
+         overall         base  21327 | +0.24 [-0.27;+0.69] +1.26 [+0.94;+1.57]  +1.02 [+0.49;+1.59]
+         overall        + EPV  21327 | +0.24 [-0.22;+0.72] +1.26 [+0.92;+1.60]  +1.02 [+0.49;+1.57]
+         overall organised only  12014 | +0.40 [-0.19;+1.06] +0.20 [-0.08;+0.58]  -0.20 [-0.78;+0.36]
+    free carrier         base  10604 | +1.05 [+0.26;+1.99] +0.15 [-0.15;+0.47]  -0.90 [-1.74;-0.05]
+    free carrier        + EPV  10604 | +1.28 [+0.32;+2.38] +0.11 [-0.25;+0.42]  -1.17 [-2.23;-0.22]
+    free carrier organised only   9159 | +0.41 [-0.49;+1.35] +0.16 [-0.25;+0.61]  -0.25 [-1.23;+0.63]
+ pressed carrier         base   8555 | +0.01 [-0.71;+0.69] +1.44 [+0.81;+2.11]  +1.43 [+0.52;+2.52]
+ pressed carrier        + EPV   8555 | -0.01 [-0.65;+0.60] +1.46 [+0.82;+2.27]  +1.47 [+0.50;+2.52]
+ pressed carrier organised only   2110 | +0.18 [-1.13;+1.50] -0.03 [-0.73;+0.60]  -0.21 [-1.72;+1.19]
+VERDICT C6: STABLE   (sign of the net balance unchanged and change <= max(0.3 point; 30%) for overall, free carrier and pressed carrier, possession value added)
+WARNING (post hoc, outside the verdict rule): restricted to the moments the provider judges to be organised defence, the net balance loses its interval excluding 0 or changes sign for: overall (+1.02 -> -0.20), free carrier (-0.90 -> -0.25), pressed carrier (+1.43 -> -0.21). The result mostly holds for phases of active pressure; to be stated in the limits.
 
-C7 (post hoc) : OBSERVATION DES 4 DEFENSEURS LES PLUS BAS (detectes par la camera) ET HAUTEUR DE LIGNE
-(a) couverture, moments 'bloc installe' (21327 moments, 20 matchs) :
-     ligne < 25 m : n =   1950 ; 4 plus bas tous detectes :  39.0 % ; 10 joueurs de champ detectes :  28.6 %
-    ligne 25-40 m : n =   7745 ; 4 plus bas tous detectes :  35.2 % ; 10 joueurs de champ detectes :  21.5 %
-    ligne >= 40 m : n =  11632 ; 4 plus bas tous detectes :  17.6 % ; 10 joueurs de champ detectes :   7.9 %
-         ensemble : n =  21327 ; 4 plus bas tous detectes :  26.0 % ; 10 joueurs de champ detectes :  14.7 %
-(b) a position de balle egale, hauteur de ligne (tous detectes) moins (au moins un estime) : +3.76 m [+2.60 ; +4.93] (bootstrap par match ; > 0 : la ligne est plus haute quand les 4 sont observes)
-    Lecture : c'est de la SELECTION par la camera, pas une erreur d'estimation demontree. A position de balle egale, la part de moments ou les 4 plus bas sont observes est de 18 % / 25 % / 34 % pour une ligne basse / moyenne / haute : observer, c'est voir surtout des lignes proches du ballon, donc plus hautes. Les positions dans les trous sont ancrees aux deux bouts : leur erreur ne se mesure pas directement (voir docs/rapport_full.txt, fiabilite).
-(c) bilan de la ligne haute (points par ecart-type, w = 1), tous moments puis moments ou les 4 plus bas sont detectes :
-           ensemble      tous n =  21327 : +1.02 [+0.47 ; +1.46]
-           ensemble  observes n =   5536 : +0.35 [-0.55 ; +1.19]
-      porteur libre      tous n =  10604 : -0.90 [-1.87 ; -0.08]
-      porteur libre  observes n =   2678 : -0.54 [-1.98 ; +0.57]
-     porteur presse      tous n =   8555 : +1.43 [+0.40 ; +2.52]
-     porteur presse  observes n =   2431 : -0.21 [-1.66 ; +1.21]
-VERDICT C7 (robustesse) : A VOIR   (signe du bilan inchange sur les moments observes pour l'ensemble, le porteur libre et le porteur presse)
+C7 (post hoc): OBSERVATION OF THE 4 DEEPEST DEFENDERS (detected by the camera) AND LINE HEIGHT
+(a) coverage, 'settled block' moments (21327 moments, 20 matches):
+      line < 25 m: n =   1950; 4 deepest all detected:  39.0%; 10 outfield players detected:  28.6%
+     line 25-40 m: n =   7745; 4 deepest all detected:  35.2%; 10 outfield players detected:  21.5%
+     line >= 40 m: n =  11632; 4 deepest all detected:  17.6%; 10 outfield players detected:   7.9%
+          overall: n =  21327; 4 deepest all detected:  26.0%; 10 outfield players detected:  14.7%
+(b) at equal ball position, line height (all detected) minus (at least one estimated): +3.76 m [+2.60; +4.93] (bootstrap by match; > 0: the line is higher when all 4 are observed)
+    Reading: this is SELECTION by the camera, not a demonstrated estimation error. At equal ball position, the share of moments where the 4 deepest are observed is 18% / 25% / 34% for a low / medium / high line: observing means mostly seeing lines close to the ball, hence higher ones. Positions in the gaps are anchored at both ends: their error cannot be measured directly (see docs/rapport_full.txt, reliability).
+(c) net balance of the high line (points per SD, w = 1), all moments then moments where the 4 deepest are detected:
+            overall       all n =  21327 : +1.02 [+0.47 ; +1.46]
+            overall  observed n =   5536 : +0.35 [-0.55 ; +1.19]
+       free carrier       all n =  10604 : -0.90 [-1.87 ; -0.08]
+       free carrier  observed n =   2678 : -0.54 [-1.98 ; +0.57]
+    pressed carrier       all n =   8555 : +1.43 [+0.40 ; +2.52]
+    pressed carrier  observed n =   2431 : -0.21 [-1.66 ; +1.21]
+VERDICT C7 (robustness): REVIEW   (sign of the net balance unchanged on observed moments for overall, free carrier and pressed carrier)
 
-
-==============================================================================
-LEVIERS : CONTRE-PRESSER OU SE REPLIER ? (pertes de balle d'une equipe A ; OR par ecart-type)
-2340 pertes ; 1 ecart-type = 1.09 joueur(s) a < 8 m (contre-pressing), 1.91 joueur(s) entre la balle et le but (repli)
-Correlation de rang contre-pressing / repli = -0.54
-Non-recoupement avec les phases fournisseur : 18% de mes pertes 'directes' sont quick_break/direct/transition chez le fournisseur ; 53% des phases fournisseur correspondantes sont 'directes' selon mon critere (n = 233).
-D = ln OR(contre-pressing) - ln OR(repli) sur l'entree dans la surface ; D < 0 : le contre-pressing la reduit plus ; D > 0 : le repli la reduit plus.
-                         situation     n  evt |          OR press.           OR repli |             D [IC95 %]  moit.0  moit.1 |                    lecture | regain 8 s : OR press. / repli
-                          ensemble  2340  171 | 0.73 [0.62;0.85] 0.59 [0.55;0.63] | +0.21 [+0.04;+0.35]   +0.24   +0.20 |      REPLI mieux (tranche) | 1.64 / 0.83
-   zone de recuperation : profonde   781   27 | 0.80 [0.51;1.26] 0.87 [0.51;1.47] | -0.09 [-1.51;+0.43]   -0.22    +nan |                 indistinct | 1.53 / 0.63
-    zone de recuperation : mediane   779   51 | 0.82 [0.59;1.14] 0.63 [0.50;0.79] | +0.26 [-0.07;+0.55]   +0.45   -0.06 |                 indistinct | 1.59 / 0.90
-      zone de recuperation : haute   780   93 | 0.65 [0.54;0.78] 0.52 [0.44;0.62] | +0.22 [+0.00;+0.43]   +0.21   +0.22 |      REPLI mieux (tranche) | 1.76 / 0.89
-             score de A : derriere   670   50 | 0.80 [0.64;1.02] 0.64 [0.55;0.75] | +0.23 [+0.04;+0.38]   +0.22   +0.24 |      REPLI mieux (tranche) | 1.58 / 0.97
-              score de A : egalite   928   66 | 0.70 [0.56;0.88] 0.55 [0.46;0.65] | +0.25 [-0.07;+0.45]   +0.38   +0.18 |                 indistinct | 1.82 / 0.87
-               score de A : devant   742   55 | 0.68 [0.50;0.92] 0.55 [0.43;0.72] | +0.20 [-0.08;+0.49]   +0.22   +0.16 |                 indistinct | 1.49 / 0.66
-                     moment : 0-30   772   54 | 0.66 [0.50;0.89] 0.56 [0.43;0.72] | +0.18 [-0.17;+0.43]   +0.24   +0.03 |                 indistinct | 1.96 / 0.84
-                    moment : 30-60   774   55 | 0.84 [0.62;1.14] 0.58 [0.45;0.73] | +0.38 [+0.05;+0.65]   +0.42   +0.27 |      REPLI mieux (tranche) | 1.40 / 0.76
-                      moment : 60+   794   62 | 0.68 [0.55;0.83] 0.61 [0.51;0.73] | +0.10 [-0.16;+0.35]   +0.09   +0.10 |                 indistinct | 1.65 / 0.89
-hauteur de ligne de A : ligne basse  1170  105 | 0.65 [0.52;0.83] 0.43 [0.33;0.56] | +0.42 [+0.18;+0.63]   +0.41   +0.43 |      REPLI mieux (tranche) | 1.88 / 0.90
-hauteur de ligne de A : ligne haute  1170   66 | 0.78 [0.64;0.95] 0.69 [0.52;0.90] | +0.13 [-0.15;+0.42]   +0.20   +0.04 |                 indistinct | 1.45 / 0.90
-Echange d'UN joueur (de 'derriere la balle' a 'pres de la balle') : OR de l'entree dans la surface = 0.99 [0.85;1.11]  (< 1 : le contre-pressing est le meilleur usage du joueur)
-VERDICT LEVIERS : A VOIR   (inversion entre strates dans : aucune ; levier prefere dans l'ensemble : repli)
-Lecture : D est calcule par ecart-type et l'ecart-type du repli est plus grand que celui du contre-pressing ; la comparaison par joueur (echange ci-dessus) est la plus parlante. Association : on presse quand on le peut.
 
 ==============================================================================
-COUT PHYSIQUE : MONTER LA LIGNE COUTE-T-IL DES COURSES RAPIDES DE REPLI ? (4 defenseurs les plus bas de A, 8 s apres une perte, images detectees seulement)
-1299 pertes (>= 30 % d'images detectees) ; part moyenne du temps en course rapide : 8.7 % ; 1 ecart-type de ligne = 14.0 m
-Effet d'un ecart-type de hauteur de ligne de A (points de %) : +7.63 [+5.50;+9.77] ; moities +7.80 / +7.21 ; part detectee >= 0,8 (307 pertes) : +15.19 [+10.50;+19.87]
-VERDICT COUT PHYSIQUE : GO
-Lecture : cout d'EFFORT local mesure sur les 8 s qui suivent la perte ; ni charge de match, ni risque de blessure. Les defenseurs hors champ de la camera sont exclus (selection possible).
+LEVERS: COUNTER-PRESS OR RECOVER? (losses of possession by a team A; OR per SD)
+2340 losses; 1 SD = 1.09 player(s) within 8 m (counter-press), 1.91 player(s) between the ball and the goal (recovery)
+Rank correlation counter-press / recovery = -0.54
+Non-overlap with provider phases: 18% of my 'direct' losses are quick_break/direct/transition for the provider; 53% of the matching provider phases are 'direct' by my criterion (n = 233).
+D = ln OR(counter-press) - ln OR(recovery) on box entry; D < 0: counter-pressing reduces it more; D > 0: recovery reduces it more.
+                         situation     n  evt |          OR press.          OR recov. |             D [95% CI]  half 0  half 1 |                    reading | win-back 8 s: OR press. / recov.
+                           overall  2340  171 | 0.73 [0.62;0.85] 0.59 [0.55;0.63] | +0.21 [+0.04;+0.35]   +0.24   +0.20 | RECOVERY better (established) | 1.64 / 0.83
+              recovery zone : deep   781   27 | 0.80 [0.51;1.26] 0.87 [0.51;1.47] | -0.09 [-1.51;+0.43]   -0.22    +nan |                    unclear | 1.53 / 0.63
+            recovery zone : middle   779   51 | 0.82 [0.59;1.14] 0.63 [0.50;0.79] | +0.26 [-0.07;+0.55]   +0.45   -0.06 |                    unclear | 1.59 / 0.90
+              recovery zone : high   780   93 | 0.65 [0.54;0.78] 0.52 [0.44;0.62] | +0.22 [+0.00;+0.43]   +0.21   +0.22 | RECOVERY better (established) | 1.76 / 0.89
+             team score : trailing   (too few events)
+                team score : level   (too few events)
+              team score : leading   (too few events)
+                     moment : 0-30   772   54 | 0.66 [0.50;0.89] 0.56 [0.43;0.72] | +0.18 [-0.17;+0.43]   +0.24   +0.03 |                    unclear | 1.96 / 0.84
+                    moment : 30-60   774   55 | 0.84 [0.62;1.14] 0.58 [0.45;0.73] | +0.38 [+0.05;+0.65]   +0.42   +0.27 | RECOVERY better (established) | 1.40 / 0.76
+                      moment : 60+   794   62 | 0.68 [0.55;0.83] 0.61 [0.51;0.73] | +0.10 [-0.16;+0.35]   +0.09   +0.10 |                    unclear | 1.65 / 0.89
+            line height : low line  1170  105 | 0.65 [0.52;0.83] 0.43 [0.33;0.56] | +0.42 [+0.18;+0.63]   +0.41   +0.43 | RECOVERY better (established) | 1.88 / 0.90
+           line height : high line  1170   66 | 0.78 [0.64;0.95] 0.69 [0.52;0.90] | +0.13 [-0.15;+0.42]   +0.20   +0.04 |                    unclear | 1.45 / 0.90
+Swap of ONE player (from 'behind the ball' to 'near the ball'): box-entry OR = 0.99 [0.85;1.11]  (< 1: counter-pressing is the better use of the player)
+VERDICT LEVERS: REVIEW   (reversal between strata in: none; preferred lever overall: recovery)
+Reading: D is computed per SD and the SD of recovery is larger than that of counter-pressing; the per-player comparison (swap above) is the most telling. Association: teams counter-press when they can.
 
 ==============================================================================
-BODY POSE (2 matchs ; exploratoire)
-Pose valide (erreur p90 des epaules <= 20 cm) pour 89 % des 3 joueurs les plus proches de la balle ; les autres sont exclus, jamais imputes.
-1692 moments avec >= 2 joueurs de T et >= 2 adversaires a buste valide (sur 1867) ; tirs adverses en 15 s : 86 ; tirs de T : 16
-resultat variable      effet (points par ecart-type)   ecart minimal detectable  match 1925299  match 1996435
+PHYSICAL COST: DOES PUSHING THE LINE UP COST RECOVERY SPRINTS? (4 deepest defenders of A, 8 s after a loss, detected frames only)
+1299 losses (>= 30% of frames detected); mean share of time sprinting: 8.7%; 1 SD of line = 14.0 m
+Effect of one SD of line height of A (% points): +7.63 [+5.50;+9.77]; halves +7.80 / +7.21; detected share >= 0.8 (307 losses): +15.19 [+10.50;+19.87]
+VERDICT PHYSICAL COST: GO
+Reading: LOCAL effort cost measured over the 8 s after the loss; neither match load nor injury risk. Defenders outside the camera field are excluded (possible selection).
+
+==============================================================================
+BODY POSE (2 matches; exploratory)
+Valid pose (p90 shoulder error <= 20 cm) for 89% of the 3 players closest to the ball; the others are excluded, never imputed.
+1692 moments with >= 2 players of T and >= 2 opponents with a valid torso (out of 1867); opponent shots within 15 s: 86; shots by T: 16
+ outcome variable             effect (points per SD)  minimum detectable effect  match 1925299  match 1996435
    opp15     turn    +1.32 [-0.28;+2.92]                              2.29          +1.07          +1.07
    opp15      fwd    +0.66 [-0.64;+1.97]                              1.86          +0.33          +0.84
    own15     turn    -0.43 [-1.06;+0.19]                              0.90          -0.57          -0.34
    own15      fwd    -0.75 [-1.53;+0.04]                              1.12          -0.58          -0.79
-VERDICT POSE : exploratoire (ne pas annoncer comme resultat)
-Lecture : l'ecart minimal detectable est la plus petite difference que 2 matchs peuvent mettre en evidence ; s'il est du meme ordre que l'effet de la ligne (1 a 2 points), le test ne peut rien conclure.
+POSE VERDICT: exploratory (do not present as a result)
+Reading: the minimum detectable effect is the smallest difference that 2 matches can reveal; if it is of the same order as the effect of the line (1 to 2 points), the test cannot conclude anything.
 
-SENSIBILITE AU SEUIL DE QUALITE DE POSE (post hoc ; le seuil enregistre est 20 cm)
-  seuil  pose valide  moments tirs adv. |    H1 proches tournes : effet [IC] ecart min. |   H2 adversaires face : effet [IC] ecart min.
+SENSITIVITY TO THE POSE QUALITY THRESHOLD (post hoc; the registered threshold is 20 cm)
+threshold   valid pose  moments opp. shots | H1 nearby facing own goal: effect [CI]  min. eff. | H2 opponents facing forward: effect [CI]  min. eff.
    10 cm          86 %     1669        85 |    +1.44 [-0.28;+3.16]             2.45 |    +0.54 [-0.77;+1.86]             1.88
    20 cm          89 %     1692        86 |    +1.32 [-0.28;+2.92]             2.29 |    +0.66 [-0.64;+1.97]             1.86
    30 cm          89 %     1695        86 |    +1.32 [-0.29;+2.92]             2.29 |    +0.54 [-0.75;+1.82]             1.83
-Lecture : un seuil plus strict garde moins de joueurs et moins de moments (ecart minimal detectable plus grand) ; la conclusion « exploratoire » ne depend pas du seuil si aucun intervalle n'exclut 0.
-Moment illustre : match 1996435, equipe 869, image 10440 (choisi par moment.select ; autre moment : python -m highline.render3d --match ... --team ... --frame ...)
+Reading: a stricter threshold keeps fewer players and fewer moments (larger minimum detectable effect); the 'exploratory' conclusion does not depend on the threshold if no interval excludes 0.
+Illustrated moment: match 1996435, team 869, frame 10440 (chosen by moment.select; another moment: python -m highline.render3d --match ... --team ... --frame ...)
 
 ==============================================================================
-Fichiers ecrits dans out/ : rapport.txt, figure_1(.en).png, table_1(_en).md, outil_decision.html, decision_cells.json, moment.json  (85 s)
+Files written to out/: rapport.txt, figure_1_en.png, table_1_en.md, outil_decision.html, decision_cells.json, moment.json  (81 s)

@@ -2,8 +2,6 @@
 
 > A high line is a bet on the ball carrier: it pays if he is pressed, it costs if he is free.
 
-*Français : [README_fr.md](README_fr.md)*
-
 It is the 80th minute, you lead 1-0, and the opposing centre-back has the ball with nobody closing him down. Do you push the line up to squeeze the pitch, or drop and protect the space behind? Coaches decide this in seconds, and analysts usually answer with an average. This project answers it situation by situation.
 
 ## The question
@@ -30,7 +28,7 @@ A higher line pays when the carrier is pressed and costs when he is free. The fr
 
 ## What a staff can do with it
 
-The decision tool (French/English) takes the situation (pressure on the carrier, ball zone, score, minute, the team's usual line) and returns the net balance of going higher, its interval, and a plain label: established, tendency, or not enough data. It does not tell you what to do; it tells you how much the bet is worth and how sure we are. A static copy without any player positions is online: https://julie-landrevie.github.io/highline/
+The decision tool takes the situation (pressure on the carrier, ball zone, score, minute, the team's usual line) and returns the net balance of going higher, its interval, which way the bet leans (going up pays, costs, or cannot tell) and how solid the evidence is (established, tendency, not established). It does not tell you what to do; it tells you how much the bet is worth and how sure we are. It is shown in the video.
 
 ## What is not established
 

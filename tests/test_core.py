@@ -1,4 +1,4 @@
-"""Tests unitaires sur donnees synthetiques (aucune donnee SkillCorner requise)."""
+"""Unit tests on synthetic data (no SkillCorner data required)."""
 import numpy as np
 import pandas as pd
 
@@ -6,12 +6,12 @@ from highline import config as cfg
 from highline import frames, reliability as rel, stats
 
 
-def test_zs_centre_reduit():
+def test_zs_centered_scaled():
     z = stats.zs(np.arange(10))
     assert abs(z.mean()) < 1e-9 and abs(z.std() - 1) < 1e-9
 
 
-def test_logit_retrouve_le_coefficient():
+def test_logit_recovers_the_coefficient():
     rng = np.random.default_rng(1)
     n = 6000
     x = rng.normal(size=n)
@@ -20,7 +20,7 @@ def test_logit_retrouve_le_coefficient():
     assert abs(b[1] - 0.8) < 0.15 and se[1] > 0
 
 
-def test_ols_cl_retrouve_la_pente():
+def test_ols_cl_recovers_the_slope():
     rng = np.random.default_rng(2)
     x = rng.normal(size=3000)
     y = 2 * x + rng.normal(size=3000)
@@ -40,20 +40,20 @@ def test_gap_lengths():
     assert rel.gap_lengths(D)[:, 0].tolist() == [0, 3, 3, 3, 0, 1, 0]
 
 
-def test_sigma_croit_avec_le_trou():
+def test_sigma_grows_with_gap():
     s = rel.sigma_of(np.array([0, 10, 20, 100, 1000]))
     assert np.all(np.diff(s) >= 0)
     assert abs(rel.radius90(np.array([0]))[0] - cfg.R90 * cfg.SIG_V[0]) < 1e-9
 
 
-def test_ligne_et_incertitude():
+def test_line_and_uncertainty():
     d = np.array([10, 12, 14, 16, 30, 40, 50, 60, 70, 80.0])
     assert rel.line_of(d) == 13.0
     assert rel.line_uncertainty(d, np.zeros(10)) < rel.line_uncertainty(d, np.full(10, 300))
 
 
-def test_lookup_signe_et_ordre():
-    # equipe 1 mene 1-0 apres l'image 100 ; equipe 2 voit donc -1
+def test_lookup_sign_and_order():
+    # team 1 leads 1-0 after frame 100; team 2 therefore sees -1
     ctx = (np.array([0, 100]), np.array([1, 1]), np.array([0.0, 1.0]), np.array([0.0, 20.0]))
     s1, m1 = frames.lookup(ctx, np.array([1, 1]), np.array([50, 150]))
     s2, _ = frames.lookup(ctx, np.array([2]), np.array([150]))
@@ -62,7 +62,7 @@ def test_lookup_signe_et_ordre():
     assert np.isnan(s0[0])
 
 
-def test_ligne_residuelle_centree():
+def test_residual_line_centered():
     rng = np.random.default_rng(3)
     n = 400
     bx = rng.uniform(35, 100, n)

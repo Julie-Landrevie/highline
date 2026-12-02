@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "highline"
 version = "0.2.0"
-description = "Ligne haute : cout, gain et fiabilite des positions (tracking de diffusion SkillCorner, A-League 2024/25)"
+description = "High line: cost, gain and reliability of positions (SkillCorner broadcast tracking, A-League 2024/25)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE.md"]

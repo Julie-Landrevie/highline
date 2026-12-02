@@ -1,4 +1,4 @@
-"""Outils statistiques : regressions a erreurs groupees par match, AUC, bootstrap par match."""
+"""Statistical tools: regressions with match-clustered errors, AUC, bootstrap by match."""
 import numpy as np
 import pandas as pd
 
@@ -62,7 +62,7 @@ def auc(y, s):
 
 
 def half_label(match_ids):
-    """Deux moities de matchs (rang pair / impair des identifiants) pour tester la replication."""
+    """Two halves of matches (even / odd rank of the identifiers) to test replication."""
     ids = sorted(pd.unique(match_ids))
     rank = {m: i % 2 for i, m in enumerate(ids)}
     return pd.Series(match_ids).map(rank).values

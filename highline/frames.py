@@ -1,8 +1,8 @@
-"""Table de moments defensifs : une ligne = une equipe qui DEFEND (l'adversaire a le ballon), toutes les 2 s.
+"""Table of defensive moments: one row = one team that DEFENDS (the opponent has the ball), every 2 s.
 
-Colonnes : line (hauteur de ligne = moyenne des 4 joueurs de champ les plus bas, m depuis son but), mid, att, d_dm, d_ma, length, width, area, stretch,
-ball_x (m depuis son but), ball_ay, n_det (joueurs de champ detectes sur 10), line_sd (incertitude de la ligne, m), n_det_back4,
-shot5/10/15/20 (l'adversaire tire dans les 5/10/15/20 s), puis own15, recov15, rec_x, age, free (outcomes), score_diff, minute (contexte)."""
+Columns: line (line height = mean of the 4 deepest outfield players, m from its goal), mid, att, d_dm, d_ma, length, width, area, stretch,
+ball_x (m from its goal), ball_ay, n_det (outfield players detected out of 10), line_sd (uncertainty of the line, m), n_det_back4,
+shot5/10/15/20 (the opponent shoots within 5/10/15/20 s), then own15, recov15, rec_x, age, free (outcomes), score_diff, minute (context)."""
 from pathlib import Path
 
 import numpy as np
@@ -64,7 +64,7 @@ def match_table(mid, step=cfg.STEP):
 
 
 def add_outcomes(df):
-    """own15 (tir de l'equipe en 15 s), recov15, rec_x (distance au but a la recuperation), age (s depuis qu'elle a eu le ballon), free (porteur peu presse)."""
+    """own15 (own shot within 15 s), recov15, rec_x (distance to goal at recovery), age (s since it had the ball), free (lightly pressed carrier)."""
     parts = []
     for mid, sub in df.groupby("match_id"):
         T = dat.load_match(mid)
@@ -116,7 +116,7 @@ def _score_lookup(mid):
 
 
 def lookup(ctx, team, frame):
-    """Ecart de score du point de vue de `team` et minute de jeu, lus sur le dernier evenement connu avant `frame`."""
+    """Score difference from the point of view of `team` and match minute, read from the last known event before `frame`."""
     fs, tid, dif, mn = ctx
     team, frame = np.asarray(team), np.asarray(frame)
     k = np.searchsorted(fs, frame, side="right") - 1
@@ -127,20 +127,20 @@ def lookup(ctx, team, frame):
 
 
 def add_context(df, col_team, col_frame):
-    """Ajoute score_diff (avance de l'equipe `col_team`), minute, score_state et min_bin."""
+    """Adds score_diff (lead of team `col_team`), minute, score_state and min_bin."""
     out = df.copy()
     out["score_diff"], out["minute"] = np.nan, np.nan
     for mid in out.match_id.unique():
         m = (out.match_id == mid).values
         s, mn = lookup(_score_lookup(mid), out.loc[m, col_team].values.astype(int), out.loc[m, col_frame].values.astype(int))
         out.loc[m, "score_diff"], out.loc[m, "minute"] = s, mn
-    out["score_state"] = pd.cut(out.score_diff, [-np.inf, -0.5, 0.5, np.inf], labels=["derriere", "egalite", "devant"])
+    out["score_state"] = pd.cut(out.score_diff, [-np.inf, -0.5, 0.5, np.inf], labels=["trailing", "level", "leading"])
     out["min_bin"] = pd.cut(out.minute, [-1, 30, 60, 500], labels=["0-30", "30-60", "60+"])
     return out
 
 
 def residual_line(df, by_team_match=True):
-    """Hauteur de ligne moins ce qu'elle est d'habitude pour la meme position de balle (ajustement quadratique par equipe et par match)."""
+    """Line height minus what it usually is for the same ball position (quadratic fit by team and by match)."""
     res = pd.Series(np.nan, index=df.index)
     groups = df.groupby(["match_id", "team"]) if by_team_match else [(0, df)]
     for _, g in groups:
@@ -152,14 +152,14 @@ def residual_line(df, by_team_match=True):
     return res
 
 
-#: colonnes qui doivent exister dans le cache ; sinon il est reconstruit (cache ecrit par une version anterieure)
+#: columns that must exist in the cache; otherwise it is rebuilt (cache written by an earlier version)
 REQUIRED = ["epv0", "org0", "score_diff", "minute"]
 
 
 def build(matches=None, cache="cache/frames.csv", refresh=False, verbose=True):
-    """Construit (ou relit) la table complete de moments defensifs pour les matchs demandes.
+    """Builds (or re-reads) the full table of defensive moments for the requested matches.
 
-    Le cache depend de la reference de but (data.goal_reference()) : le nom du fichier doit la porter (voir pipeline)."""
+    The cache depends on the goal reference (data.goal_reference()): the file name must carry it (see pipeline)."""
     ids = list(matches or cfg.ALL_MATCHES)
     cache = Path(cache)
     if cache.exists() and not refresh:
@@ -170,7 +170,7 @@ def build(matches=None, cache="cache/frames.csv", refresh=False, verbose=True):
     for mid in ids:
         r = match_table(mid)
         if verbose:
-            print(f"[frames] match {mid} : {len(r)} moments", flush=True)
+            print(f"[frames] match {mid}: {len(r)} moments", flush=True)
         parts.append(r)
     df = pd.concat(parts, ignore_index=True)
     df = add_outcomes(df)

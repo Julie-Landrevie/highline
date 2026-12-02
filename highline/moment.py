@@ -1,9 +1,9 @@
-"""Un moment reel, pour le VOIR : positions des 22 joueurs et de la balle pendant quelques secondes, avec ce que la camera a vraiment observe.
+"""A real moment, to SEE: positions of the 22 players and the ball over a few seconds, with what the camera actually observed.
 
-Sert a deux choses : la vue « un moment » de l'outil HTML (outil.build) et le rendu 3D (render3d.py). Rien n'est invente : les positions sont celles du fournisseur ;
-les disques d'incertitude sont ceux de la couche de fiabilite (rayon a 90 % selon la duree depuis la derniere observation). Aucune identite de joueur n'est conservee.
+Used for two things: the "one moment" view of the HTML tool (tool.build) and the 3D rendering (render3d.py). Nothing is invented: the positions are the provider's;
+the uncertainty discs are those of the reliability layer (90% radius according to the time since the last observation). No player identity is kept.
 
-Coordonnees de sortie : x = distance a la ligne de but de l'equipe qui defend (m), y = ecart a l'axe du terrain (m), l'equipe qui defend defend le but en x = 0."""
+Output coordinates: x = distance to the goal line of the defending team (m), y = offset from the pitch axis (m), the defending team defends the goal at x = 0."""
 import numpy as np
 
 from . import config as cfg
@@ -13,8 +13,8 @@ from . import reliability as rel
 
 
 def select(df, prefer_pose=True, min_res_sd=1.0, max_line_sd=3.0, max_line_m=55.0):
-    """Choisit un moment illustratif de facon deterministe : bloc installe, balle a >= 35 m, porteur libre, ligne plus haute que d'habitude (>= 1 ecart-type),
-    5 a 8 joueurs de champ observes dont au plus 3 des 4 plus bas, balle entre 50 et 80 m de son but, ligne entre 30 et 55 m (on ecarte les pressings dans la surface adverse) ; parmi eux, la ligne la plus haute. Retourne (match_id, equipe, image) ou None."""
+    """Picks an illustrative moment deterministically: settled block, ball >= 35 m, free carrier, line higher than usual (>= 1 SD),
+    5 to 8 outfield players observed including at most 3 of the 4 deepest, ball between 50 and 80 m from its goal, line between 30 and 55 m (pressing in the opposing box is excluded); among them, the highest line. Returns (match_id, team, frame) or None."""
     d = df.copy()
     d["res"] = fr.residual_line(d, True)
     z = d.res / d.res.std()
@@ -29,7 +29,7 @@ def select(df, prefer_pose=True, min_res_sd=1.0, max_line_sd=3.0, max_line_m=55.
 
 
 def extract(match_id, team, t, back=30, fwd=30, step=2):
-    """Fenetre [t - back, t + fwd] images (10 Hz), une image sur `step` : positions, observe ou non, rayon d'incertitude a 90 % (m), ligne et son incertitude."""
+    """Window [t - back, t + fwd] frames (10 Hz), one frame in `step`: positions, observed or not, 90% uncertainty radius (m), line and its uncertainty."""
     T = dat.load_match(match_id)
     per = int(T["PER"][t])
     g = dat.own_goal_sign(T).get((per, team))

@@ -1,6 +1,6 @@
-"""Cout physique apres une perte de balle : part du temps en course rapide (> 5,5 m/s) des 4 defenseurs les plus bas de A dans les 8 s qui suivent.
+"""Physical cost after a loss of possession: share of time spent sprinting (> 5.5 m/s) by the 4 deepest defenders of A in the following 8 s.
 
-Vitesse sur 0,5 s calculee uniquement entre images detectees (les images extrapolees sont exclues)."""
+Speed over 0.5 s computed only between detected frames (extrapolated frames are excluded)."""
 import numpy as np
 import pandas as pd
 
@@ -37,12 +37,12 @@ def hsr_after_loss(rows, matches=None):
 
 
 def analyse(rows, rep):
-    rep.say("COUT PHYSIQUE : MONTER LA LIGNE COUTE-T-IL DES COURSES RAPIDES DE REPLI ? (4 defenseurs les plus bas de A, 8 s apres une perte, images detectees seulement)")
+    rep.say("PHYSICAL COST: DOES PUSHING THE LINE UP COST RECOVERY SPRINTS? (4 deepest defenders of A, 8 s after a loss, detected frames only)")
     h = hsr_after_loss(rows)
     e = rows.merge(h, on=["match_id", "frame"]).dropna(subset=["hsr_share", "line_A", "start", "n_press", "ay"]).copy()
     e = e[e.valid >= 0.3].copy()
     if len(e) < 100:
-        rep.say("   trop peu de pertes exploitables.")
+        rep.say("   too few usable losses.")
         return None
     for c in ["line_A", "start", "n_press", "ay", "valid"]:
         e["f_" + c] = zs(e[c])
@@ -56,11 +56,11 @@ def analyse(rows, rep):
     full = eff(e)
     hh = [eff(e[e.half == k])[0] if (e.half == k).sum() > 100 else np.nan for k in (0, 1)]
     strict = eff(e[e.valid >= 0.8]) if (e.valid >= 0.8).sum() > 200 else (np.nan,) * 3
-    rep.say(f"{len(e)} pertes (>= 30 % d'images detectees) ; part moyenne du temps en course rapide : {e.hsr_share.mean():.1f} % ; 1 ecart-type de ligne = {e.line_A.std():.1f} m")
-    rep.say(f"Effet d'un ecart-type de hauteur de ligne de A (points de %) : {full[0]:+.2f} [{full[1]:+.2f};{full[2]:+.2f}] ; moities {hh[0]:+.2f} / {hh[1]:+.2f} ; "
-            f"part detectee >= 0,8 ({(e.valid >= 0.8).sum()} pertes) : {strict[0]:+.2f} [{strict[1]:+.2f};{strict[2]:+.2f}]")
+    rep.say(f"{len(e)} losses (>= 30% of frames detected); mean share of time sprinting: {e.hsr_share.mean():.1f}%; 1 SD of line = {e.line_A.std():.1f} m")
+    rep.say(f"Effect of one SD of line height of A (% points): {full[0]:+.2f} [{full[1]:+.2f};{full[2]:+.2f}]; halves {hh[0]:+.2f} / {hh[1]:+.2f}; "
+            f"detected share >= 0.8 ({(e.valid >= 0.8).sum()} losses): {strict[0]:+.2f} [{strict[1]:+.2f};{strict[2]:+.2f}]")
     ok = full[1] > 0 and np.isfinite(hh).all() and np.sign(hh[0]) == np.sign(hh[1]) > 0 and strict[1] > 0
-    verdict = "GO" if ok else ("A VOIR" if full[1] > 0 else "NO-GO")
-    rep.say(f"VERDICT COUT PHYSIQUE : {verdict}")
-    rep.say("Lecture : cout d'EFFORT local mesure sur les 8 s qui suivent la perte ; ni charge de match, ni risque de blessure. Les defenseurs hors champ de la camera sont exclus (selection possible).")
+    verdict = "GO" if ok else ("REVIEW" if full[1] > 0 else "NO-GO")
+    rep.say(f"VERDICT PHYSICAL COST: {verdict}")
+    rep.say("Reading: LOCAL effort cost measured over the 8 s after the loss; neither match load nor injury risk. Defenders outside the camera field are excluded (possible selection).")
     return dict(n=len(e), full=full, halves=hh, strict=strict, mean=float(e.hsr_share.mean()), sd_line=float(e.line_A.std()), verdict=verdict)

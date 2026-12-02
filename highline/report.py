@@ -1,4 +1,4 @@
-"""Petit collecteur de lignes de rapport (affiche et conserve)."""
+"""Small collector of report lines (printed and kept)."""
 from pathlib import Path
 
 

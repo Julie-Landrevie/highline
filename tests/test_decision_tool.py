@@ -16,14 +16,14 @@ def synth(n=16000, seed=0):
     d["shot15"] = (rng.random(n) < 0.08).astype(int)
     d["own15"] = (rng.random(n) < 0.08).astype(int)
     d["line"] = 0.4 * d.ball_x + rng.normal(size=n) * 3
-    d["score_state"] = pd.cut(d.score_diff, [-np.inf, -0.5, 0.5, np.inf], labels=["derriere", "egalite", "devant"])
+    d["score_state"] = pd.cut(d.score_diff, [-np.inf, -0.5, 0.5, np.inf], labels=["trailing", "level", "leading"])
     d["min_bin"] = pd.cut(d.minute, [-1, 30, 60, 500], labels=["0-30", "30-60", "60+"])
     return d
 
 
-def test_prepare_et_cellules():
+def test_prepare_and_cells():
     d = dec.prepare(synth(), strict=True)
-    assert {"net15", "f_res", "x_libre"} <= set(d.columns)
+    assert {"net15", "f_res", "x_free"} <= set(d.columns)
     assert abs(d.f_res.mean()) < 0.2
     cl = dec.cells(d, nb=30, rng=np.random.default_rng(0))
     assert len(cl) > 0
@@ -31,7 +31,7 @@ def test_prepare_et_cellules():
     assert s is not None
 
 
-def test_outil_html_se_construit(tmp_path):
+def test_html_tool_builds(tmp_path):
     d = dec.prepare(synth(), strict=True)
     cl = dec.cells(d, nb=30, rng=np.random.default_rng(0))
     diffs = dec.diff_tests(cl)

@@ -1,11 +1,11 @@
-"""Body Pose (2 matchs) : couche OPTIONNELLE et EXPLORATOIRE. Necessite `pip install highline[pose]` (huggingface_hub) et ~600 Mo par match.
+"""Body Pose (2 matches): OPTIONAL and EXPLORATORY layer. Requires `pip install highline[pose]` (huggingface_hub) and ~600 MB per match.
 
-Hypotheses enregistrees d'avance (voir docs/HYPOTHESES_BODYPOSE.md) : H1 plus de joueurs proches de la balle tournes vers leur but, plus de tirs adverses ;
-H2 plus d'adversaires proches face a l'avant, plus de tirs adverses. Avec 2 matchs, le test ne peut pas trancher : l'ecart minimal detectable est rapporte.
+Hypotheses registered in advance (see docs/BODYPOSE_HYPOTHESES.md): H1 more players near the ball facing their own goal, more opponent shots;
+H2 more nearby opponents facing forward, more opponent shots. With 2 matches, the test cannot settle it: the minimum detectable effect is reported.
 
-Trois mesures sont gardees separees (comme dans la discipline de l'article « He raised his hand ») : la POSE (observee, avec son erreur p90 par joint), l'ORIENTATION du buste
-(interpretee : direction perpendiculaire a la ligne des epaules, ce n'est pas un regard) et l'IDENTITE (le joueur de la pose est celui du tracking par `player_id`). Un joueur sans pose valide est
-exclu, jamais impute. Le seuil d'erreur (20 cm, p90 par joint) est celui d'origine ; `sensitivity` montre ce qui change a 10 et 30 cm (post hoc)."""
+Three measures are kept separate (as in the discipline of the paper "He raised his hand"): the POSE (observed, with its p90 error per joint), the torso ORIENTATION
+(interpreted: direction perpendicular to the shoulder line, not a gaze) and the IDENTITY (the player of the pose is the tracking player by `player_id`). A player without a valid pose is
+excluded, never imputed. The error threshold (20 cm, p90 per joint) is the original one; `sensitivity` shows what changes at 10 and 30 cm (post hoc)."""
 import json
 import math
 import re
@@ -45,7 +45,7 @@ def _lookup(j):
 
 
 def _pt(d, name, max_err=None):
-    """(x, y) d'un joint ; None s'il manque ou, si max_err est donne, si son erreur p90 (cm) le depasse."""
+    """(x, y) of a joint; None if missing or, if max_err is given, if its p90 error (cm) exceeds it."""
     v = d.get(name)
     if v is None:
         return None
@@ -55,7 +55,7 @@ def _pt(d, name, max_err=None):
 
 
 def _err(d, *names):
-    """Plus grande erreur p90 (cm) parmi les joints ; 0 si le fichier ne la donne pas."""
+    """Largest p90 error (cm) among the joints; 0 if the file does not give it."""
     e = [d[n].get("p90_mae_cm") for n in names if d.get(n) is not None and d[n].get("p90_mae_cm") is not None]
     return float(max(e)) if e else 0.0
 
@@ -68,8 +68,8 @@ def _mean(pts):
 
 
 def pose_row(p):
-    """Vecteurs (plan du terrain) d'un joueur : epaules G-D, hanches G-D, oreilles -> nez, avec l'erreur p90 (cm) des joints utilises (e_sh, e_hip, e_hd).
-    Aucun filtre d'erreur ici : il est applique ensuite (pose_features, parametre max_err_cm), ce qui permet de tester d'autres seuils sans relire les fichiers."""
+    """Vectors (pitch plane) of a player: shoulders L-R, hips L-R, ears -> nose, with the p90 error (cm) of the joints used (e_sh, e_hip, e_hd).
+    No error filter here: it is applied afterwards (pose_features, parameter max_err_cm), which allows testing other thresholds without re-reading the files."""
     j = p.get("joints")
     if not j:
         return None
@@ -95,7 +95,7 @@ def pose_row(p):
 
 
 def read_pose(mid):
-    cache = _DIR / f"{mid}_pose_vectors_v2.pkl"        # v2 : erreurs p90 conservees (le seuil est applique plus tard)
+    cache = _DIR / f"{mid}_pose_vectors_v2.pkl"        # v2: p90 errors kept (the threshold is applied later)
     if cache.exists():
         return pd.read_pickle(cache)
     from huggingface_hub import hf_hub_download
@@ -117,15 +117,15 @@ def read_pose(mid):
                         r.update(pose_frame=rec["frame"], player_id=p["player_id"])
                         rows.append(r)
     df = pd.DataFrame(rows)
-    df["T"] = (df.pose_frame * 2 // 5).astype(int)          # frame de tracking correspondante (pose a 25 Hz)
+    df["T"] = (df.pose_frame * 2 // 5).astype(int)          # matching tracking frame (pose at 25 Hz)
     df.to_pickle(cache)
     return df
 
 
 def pose_features(d, pose_dir=None, max_err_cm=MAX_ERR_TORSO_CM):
-    """Pour chaque moment (colonnes match_id, frame, sgn, team, opp) : part des 3 joueurs de `opp` les plus proches de la balle tournes vers leur but (a_turned)
-    et part des 3 joueurs de `team` les plus proches face a l'avant (b_forward). `sgn` = direction d'attaque de `team`.
-    Une pose dont l'erreur p90 des epaules depasse `max_err_cm` est ecartee. a_n / b_n = joueurs a pose valide parmi a_tot / b_tot (les 3 plus proches)."""
+    """For each moment (columns match_id, frame, sgn, team, opp): share of the 3 players of `opp` closest to the ball facing their own goal (a_turned)
+    and share of the 3 players of `team` closest facing forward (b_forward). `sgn` = attacking direction of `team`.
+    A pose whose p90 shoulder error exceeds `max_err_cm` is discarded. a_n / b_n = players with a valid pose among a_tot / b_tot (the 3 closest)."""
     if pose_dir:
         set_dir(pose_dir)
     res = []
@@ -144,7 +144,7 @@ def pose_features(d, pose_dir=None, max_err_cm=MAX_ERR_TORSO_CM):
         fi, ci = V.fi.values, V.ci.values
         vx, vy = (X[fi + 3, ci] - X[fi - 3, ci]) / 0.6, (Y[fi + 3, ci] - Y[fi - 3, ci]) / 0.6
         sp = np.hypot(vx, vy)
-        # direction "devant" = perpendiculaire a la ligne des epaules ; sens verifie par la direction de course (>= 3 m/s)
+        # "forward" direction = perpendicular to the shoulder line; direction checked against the running direction (>= 3 m/s)
         fx, fy = V.sh_y.values, -V.sh_x.values
         yaw = np.arctan2(fy, fx)
         diff = np.abs(np.degrees((yaw - np.arctan2(vy, vx) + np.pi) % (2 * np.pi) - np.pi))
@@ -180,7 +180,7 @@ def pose_features(d, pose_dir=None, max_err_cm=MAX_ERR_TORSO_CM):
 
 
 def _estimate(d, pose_dir=None, max_err_cm=MAX_ERR_TORSO_CM):
-    """Calcule (sans rien afficher) les effets de H1 / H2 pour un seuil d'erreur de pose ; retourne None si aucun moment."""
+    """Computes (without printing anything) the effects of H1 / H2 for a pose-error threshold; returns None if there is no moment."""
     ds = d[d.match_id.isin(cfg.POSE_MATCHES)].copy()
     recs = []
     for mid, g in ds.groupby("match_id"):
@@ -202,7 +202,7 @@ def _estimate(d, pose_dir=None, max_err_cm=MAX_ERR_TORSO_CM):
     m = m[(m.a_n >= 2) & (m.b_n >= 2)].copy()
     m["f_turn"], m["f_fwd"] = zs(m.a_turned), zs(m.b_forward)
     m["blk"] = m.match_id.astype(str) + "_" + (m.frame // 1500).astype(str)
-    ctrl = ["f_res", "f_bx", "f_bx2", "f_ay", "libre"]
+    ctrl = ["f_res", "f_bx", "f_bx2", "f_ay", "free"]
     sig, rows = False, []
     for y in ("opp15", "own15"):
         for v in ("f_turn", "f_fwd"):
@@ -220,47 +220,47 @@ def _estimate(d, pose_dir=None, max_err_cm=MAX_ERR_TORSO_CM):
 
 
 def analyse(d, rep, pose_dir=None):
-    """Effet des deux variables de pose sur le tir adverse / le tir de l'equipe dans le bloc installe, avec l'ecart minimal detectable (2,8 x erreur-type)."""
-    rep.say("BODY POSE (2 matchs ; exploratoire)")
+    """Effect of the two pose variables on the opponent shot / own shot in the settled block, with the minimum detectable effect (2.8 x standard error)."""
+    rep.say("BODY POSE (2 matches; exploratory)")
     if not available():
-        rep.say("   non evalue (huggingface_hub absent et aucun cache de pose). Installer avec : pip install -e .[pose]")
+        rep.say("   not evaluated (huggingface_hub missing and no pose cache). Install with: pip install -e .[pose]")
         return None
     try:
         est = _estimate(d, pose_dir)
         if est is None:
-            rep.say("   aucun moment avec pose")
+            rep.say("   no moment with pose")
             return None
-        rep.say(f"Pose valide (erreur p90 des epaules <= {est['max_err']:g} cm) pour {100 * est['cover']:.0f} % des 3 joueurs les plus proches de la balle ; les autres sont exclus, jamais imputes.")
-        rep.say(f"{est['n']} moments avec >= 2 joueurs de T et >= 2 adversaires a buste valide (sur {est['n_all']}) ; tirs adverses en 15 s : {est['shots']} ; tirs de T : {est['own_shots']}")
-        rep.say(f"{'resultat':>8s} {'variable':>8s} {'effet (points par ecart-type)':>34s} {'ecart minimal detectable':>26s} {'match 1925299':>14s} {'match 1996435':>14s}")
+        rep.say(f"Valid pose (p90 shoulder error <= {est['max_err']:g} cm) for {100 * est['cover']:.0f}% of the 3 players closest to the ball; the others are excluded, never imputed.")
+        rep.say(f"{est['n']} moments with >= 2 players of T and >= 2 opponents with a valid torso (out of {est['n_all']}); opponent shots within 15 s: {est['shots']}; shots by T: {est['own_shots']}")
+        rep.say(f"{'outcome':>8s} {'variable':>8s} {'effect (points per SD)':>34s} {'minimum detectable effect':>26s} {'match 1925299':>14s} {'match 1996435':>14s}")
         for r in est["rows"]:
             rep.say(f"{r['y']:>8s} {r['var']:>8s} {r['eff']:+8.2f} [{r['lo']:+.2f};{r['hi']:+.2f}] {'':>8s} {r['mde']:>24.2f} {r['per'][0]:+14.2f} {r['per'][1]:+14.2f}")
-        rep.say(f"VERDICT POSE : {'pose utile' if est['sig'] else 'exploratoire (ne pas annoncer comme resultat)'}")
-        rep.say("Lecture : l'ecart minimal detectable est la plus petite difference que 2 matchs peuvent mettre en evidence ; s'il est du meme ordre que l'effet de la ligne (1 a 2 points), le test ne peut rien conclure.")
+        rep.say(f"POSE VERDICT: {'pose useful' if est['sig'] else 'exploratory (do not present as a result)'}")
+        rep.say("Reading: the minimum detectable effect is the smallest difference that 2 matches can reveal; if it is of the same order as the effect of the line (1 to 2 points), the test cannot conclude anything.")
         sens = sensitivity(d, rep, pose_dir)
-        return dict(rows=est["rows"], n=est["n"], shots=est["shots"], cover=est["cover"], sensitivity=sens, verdict="utile" if est["sig"] else "exploratoire")
-    except Exception as ex:                                               # la pose ne doit jamais faire echouer le reste
-        rep.say(f"   pose non evaluee ({type(ex).__name__}: {ex})")
+        return dict(rows=est["rows"], n=est["n"], shots=est["shots"], cover=est["cover"], sensitivity=sens, verdict="useful" if est["sig"] else "exploratory")
+    except Exception as ex:                                               # the pose must never make the rest fail
+        rep.say(f"   pose not evaluated ({type(ex).__name__}: {ex})")
         return None
 
 
 def sensitivity(d, rep, pose_dir=None, thresholds=(10.0, 20.0, 30.0)):
-    """(post hoc) Les memes tests H1 / H2 a d'autres seuils d'erreur de pose : couverture, moments, effets, ecart minimal detectable."""
-    rep.say("\nSENSIBILITE AU SEUIL DE QUALITE DE POSE (post hoc ; le seuil enregistre est 20 cm)")
-    rep.say(f"{'seuil':>7s} {'pose valide':>12s} {'moments':>8s} {'tirs adv.':>9s} | {'H1 proches tournes : effet [IC]':>34s} {'ecart min.':>10s} | {'H2 adversaires face : effet [IC]':>34s} {'ecart min.':>10s}")
+    """(post hoc) The same H1 / H2 tests at other pose-error thresholds: coverage, moments, effects, minimum detectable effect."""
+    rep.say("\nSENSITIVITY TO THE POSE QUALITY THRESHOLD (post hoc; the registered threshold is 20 cm)")
+    rep.say(f"{'threshold':>7s} {'valid pose':>12s} {'moments':>8s} {'opp. shots':>9s} | {'H1 nearby facing own goal: effect [CI]':>34s} {'min. eff.':>10s} | {'H2 opponents facing forward: effect [CI]':>34s} {'min. eff.':>10s}")
     out = []
     for th in thresholds:
         try:
             e = _estimate(d, pose_dir, th)
         except Exception as ex:
-            rep.say(f"{th:6.0f}  non evalue ({type(ex).__name__})")
+            rep.say(f"{th:6.0f}  not evaluated ({type(ex).__name__})")
             continue
         if e is None:
-            rep.say(f"{th:6.0f}  aucun moment")
+            rep.say(f"{th:6.0f}  no moment")
             continue
         r1 = next(r for r in e["rows"] if r["y"] == "opp15" and r["var"] == "turn")
         r2 = next(r for r in e["rows"] if r["y"] == "opp15" and r["var"] == "fwd")
         rep.say(f"{th:5.0f} cm {100 * e['cover']:11.0f} % {e['n']:8d} {e['shots']:9d} | {r1['eff']:+8.2f} [{r1['lo']:+.2f};{r1['hi']:+.2f}] {r1['mde']:>16.2f} | {r2['eff']:+8.2f} [{r2['lo']:+.2f};{r2['hi']:+.2f}] {r2['mde']:>16.2f}")
         out.append(dict(max_err=th, cover=e["cover"], n=e["n"], shots=e["shots"], h1=r1, h2=r2))
-    rep.say("Lecture : un seuil plus strict garde moins de joueurs et moins de moments (ecart minimal detectable plus grand) ; la conclusion « exploratoire » ne depend pas du seuil si aucun intervalle n'exclut 0.")
+    rep.say("Reading: a stricter threshold keeps fewer players and fewer moments (larger minimum detectable effect); the 'exploratory' conclusion does not depend on the threshold if no interval excludes 0.")
     return out

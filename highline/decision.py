@@ -1,8 +1,8 @@
-"""Table de decision de la ligne haute : cout (tirs concedes), gain (tirs de l'equipe) et bilan, par situation.
+"""High-line decision table: cost (shots conceded), gain (own shots) and net balance, by situation.
 
-Unite : moment ou l'equipe T defend, bloc installe (adversaire en possession depuis >= 5 s), balle a >= 35 m de son but.
-Effets par ecart-type de hauteur de ligne RESIDUELLE (ligne moins son habitude pour la meme position de balle), en points de probabilite.
-bilan(w) = gain - w x cout ; w* = gain / cout = poids d'un tir concede au-dela duquel garder la ligne basse est preferable."""
+Unit: moment where team T defends, settled block (opponent in possession for >= 5 s), ball >= 35 m from its own goal.
+Effects per SD of RESIDUAL line height (line minus its habit for the same ball position), in probability points.
+net(w) = gain - w x cost; w* = gain / cost = weight of a conceded shot beyond which keeping the line deep is preferable."""
 import itertools
 
 import numpy as np
@@ -12,21 +12,21 @@ from . import config as cfg
 from . import frames as fr
 from .stats import auc, half_label, logit, ols_cl, pct, zs
 
-ZONE_LABELS = {"milieu": "milieu (35-70 m)", "adversaire": "chez l'adversaire (> 70 m)"}
-DIM_ORDER = ["porteur", "zone", "score", "minute"]
-LEVELS = {"porteur": ["libre", "presse"], "zone": ["milieu", "adversaire"], "score": ["derriere", "egalite", "devant"], "minute": ["0-30", "30-60", "60+"]}
-PAIRS = [(("score", "derriere"), ("score", "devant")), (("minute", "0-30"), ("minute", "60+")),
-         (("porteur", "libre"), ("porteur", "presse")), (("zone", "milieu"), ("zone", "adversaire"))]
+ZONE_LABELS = {"midfield": "midfield (35-70 m)", "opponent": "opponent half (> 70 m)"}
+DIM_ORDER = ["carrier", "zone", "score", "minute"]
+LEVELS = {"carrier": ["free", "pressed"], "zone": ["midfield", "opponent"], "score": ["trailing", "level", "leading"], "minute": ["0-30", "30-60", "60+"]}
+PAIRS = [(("score", "trailing"), ("score", "leading")), (("minute", "0-30"), ("minute", "60+")),
+         (("carrier", "free"), ("carrier", "pressed")), (("zone", "midfield"), ("zone", "opponent"))]
 
 
 def prepare(df, strict=False, min_age=5, min_ball_x=35):
-    """Population du tableau de decision. strict=True exige score, minute et porteur connus (tests d'interaction et modele)."""
+    """Population of the decision table. strict=True requires known score, minute and carrier (interaction tests and model)."""
     tab = df.copy().reset_index(drop=True)
     tab["opp15"] = tab["shot15"]
     tab["res"] = fr.residual_line(tab, True)
     need = ["res", "ball_x", "ball_ay"] + (["score_diff", "minute", "free"] if strict else [])
     d = tab.dropna(subset=need)
-    d = d[(d.age >= min_age) & (d.ball_x >= min_ball_x)].copy().reset_index(drop=True)     # defauts = definition du bloc installe ; modifies seulement par le test de sensibilite
+    d = d[(d.age >= min_age) & (d.ball_x >= min_ball_x)].copy().reset_index(drop=True)     # defaults = settled-block definition; changed only by the sensitivity test
     d["net15"] = d.own15 - d.opp15
     d["f_res"] = zs(d.res)
     d["f_bx"], d["f_bx2"], d["f_ay"] = zs(d.ball_x), zs(d.ball_x ** 2), zs(d.ball_ay)
@@ -36,9 +36,9 @@ def prepare(df, strict=False, min_age=5, min_ball_x=35):
     d["score_c"] = d.score_diff.clip(-2, 2)
     d["f_min"] = zs(d.minute)
     d["f_age"] = zs(d.age.clip(upper=30))
-    d["libre"] = d.free.astype(float)
+    d["free"] = d.free.astype(float)
     d["adv"] = (d.ball_x >= 70).astype(float)
-    for a in ("libre", "adv", "score_c", "f_min"):
+    for a in ("free", "adv", "score_c", "f_min"):
         d["x_" + a] = d.f_res * d[a]
     return d
 
@@ -47,8 +47,8 @@ CTRL = ["f_bx", "f_bx2", "f_ay", "f_dg", "f_dg2"]
 
 
 def _masks(d):
-    m = {("porteur", "libre"): (d.free == 1).values, ("porteur", "presse"): (d.free == 0).values,
-         ("zone", "milieu"): ((d.ball_x >= 35) & (d.ball_x < 70)).values, ("zone", "adversaire"): (d.ball_x >= 70).values}
+    m = {("carrier", "free"): (d.free == 1).values, ("carrier", "pressed"): (d.free == 0).values,
+         ("zone", "midfield"): ((d.ball_x >= 35) & (d.ball_x < 70)).values, ("zone", "opponent"): (d.ball_x >= 70).values}
     for s in LEVELS["score"]:
         m[("score", s)] = (d.score_state.astype(str) == s).values
     for s in LEVELS["minute"]:
@@ -57,7 +57,7 @@ def _masks(d):
 
 
 def cells(d, nb=300, rng=None, min_n=cfg.MIN_CELL):
-    """Toutes les situations (croisement de porteur, zone, score, minute ; 'tous' = pas de filtre) d'au moins min_n moments, avec bootstrap par match."""
+    """All situations (crossing of carrier, zone, score, minute; 'all' = no filter) with at least min_n moments, with bootstrap by match."""
     rng = rng or np.random.default_rng(204)
     M = _masks(d)
     A = np.column_stack([np.ones(len(d)), d[["f_res"] + CTRL].values])
@@ -65,10 +65,10 @@ def cells(d, nb=300, rng=None, min_n=cfg.MIN_CELL):
     ids, half = d.match_id.values, d.half.values
     idx_by = {m: np.where(ids == m)[0] for m in np.unique(ids)}
     out = []
-    for combo in itertools.product(*[["tous"] + LEVELS[k] for k in DIM_ORDER]):
+    for combo in itertools.product(*[["all"] + LEVELS[k] for k in DIM_ORDER]):
         mask = np.ones(len(d), bool)
         for k, lab in zip(DIM_ORDER, combo):
-            if lab != "tous":
+            if lab != "all":
                 mask &= M[(k, lab)]
         if mask.sum() >= min_n:
             out.append(dict(key=combo, mask=mask, n=int(mask.sum())))
@@ -76,7 +76,7 @@ def cells(d, nb=300, rng=None, min_n=cfg.MIN_CELL):
     def coefs(ix):
         if len(ix) < 50:
             return np.array([np.nan, np.nan])
-        return 100 * np.linalg.lstsq(A[ix], Yg[ix], rcond=None)[0][1]     # [cout, gain] en points par ecart-type
+        return 100 * np.linalg.lstsq(A[ix], Yg[ix], rcond=None)[0][1]     # [cost, gain] in points per SD
 
     for c in out:
         ix = np.where(c["mask"])[0]
@@ -92,20 +92,20 @@ def cells(d, nb=300, rng=None, min_n=cfg.MIN_CELL):
 
 
 def summarize(cell, w=1.0):
-    """Cout, gain, bilan(w) avec IC95 % bootstrap, w* et etiquette de lecture."""
+    """Cost, gain, net(w) with 95% CI bootstrap, w* and reading label."""
     cost, gain = cell["point"]
     dr = cell["draws"]
     lo_c, hi_c = pct(dr[:, 0])
     lo_g, hi_g = pct(dr[:, 1])
     net = gain - w * cost
     lo, hi = pct(dr[:, 1] - w * dr[:, 0])
-    tag = "monter PAIE" if lo > 0 else ("monter COUTE" if hi < 0 else "pas tranchable")
+    tag = "going up PAYS" if lo > 0 else ("going up COSTS" if hi < 0 else "cannot tell")
     wstar = gain / cost if (cost > 0 and gain > 0) else np.nan
     return dict(cost=cost, cost_ci=(lo_c, hi_c), gain=gain, gain_ci=(lo_g, hi_g), net=net, net_ci=(lo, hi), wstar=wstar, tag=tag)
 
 
 def cells_payload(cell_list, thin=100, seed=1):
-    """Cellules serialisables (point cout / gain par ecart-type et tirages bootstrap amincis) : pour l'outil HTML et pour highline.api."""
+    """Serializable cells (point cost / gain per SD and thinned bootstrap draws): for the HTML tool and for highline.api."""
     rng = np.random.default_rng(seed)
     out = []
     for c in cell_list:
@@ -118,31 +118,31 @@ def cells_payload(cell_list, thin=100, seed=1):
 
 
 def export_cells(cell_list, sd_line, path, goal_reference="line", thin=100):
-    """Ecrit la table de decision en JSON (lisible par highline.api.load_table). Aucune donnee brute."""
+    """Writes the decision table as JSON (readable by highline.api.load_table). No raw data."""
     import json
     payload = dict(version=1, dims=LEVELS, goal_reference=goal_reference, sd_line=round(float(sd_line), 3), min_cell=cfg.MIN_CELL,
-                   unit="points de probabilite de tir en 15 s par ecart-type de hauteur de ligne residuelle", cells=cells_payload(cell_list, thin))
+                   unit="shot-probability points within 15 s per SD of residual line height", cells=cells_payload(cell_list, thin))
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
     return path
 
 
 def label(key):
-    parts = [f"{k} : {v}" for k, v in zip(DIM_ORDER, key) if v != "tous"]
-    return " / ".join(parts) if parts else "ensemble"
+    parts = [f"{k} : {v}" for k, v in zip(DIM_ORDER, key) if v != "all"]
+    return " / ".join(parts) if parts else "overall"
 
 
 def one_dim(cell_list):
-    """Cellules a au plus une dimension filtree (ensemble + marges)."""
-    return [c for c in cell_list if sum(v != "tous" for v in c["key"]) <= 1]
+    """Cells with at most one filtered dimension (overall + margins)."""
+    return [c for c in cell_list if sum(v != "all" for v in c["key"]) <= 1]
 
 
 def diff_tests(cell_list):
-    """Difference de bilan(w=1) entre strates extremes de chaque dimension : IC bootstrap et signe par moitie. Retourne une liste de dicts."""
+    """Difference in net(w=1) between extreme strata of each dimension: bootstrap CI and sign by half. Returns a list of dicts."""
     idx = {c["key"]: c for c in cell_list}
 
     def key1(dim, lab):
-        return tuple(lab if k == dim else "tous" for k in DIM_ORDER)
+        return tuple(lab if k == dim else "all" for k in DIM_ORDER)
     res = []
     for (d1, l1), (d2, l2) in PAIRS:
         c1, c2 = idx.get(key1(d1, l1)), idx.get(key1(d2, l2))
@@ -160,48 +160,48 @@ def diff_tests(cell_list):
 
 def verdict(cell_list, diffs):
     est = [x["dim"] for x in diffs if x.get("ok")]
-    anyt = any(summarize(c)["tag"] != "pas tranchable" for c in one_dim(cell_list) if c["key"] != ("tous",) * 4)
-    return ("GO" if est else ("A VOIR" if anyt else "NO-GO")), est
+    anyt = any(summarize(c)["tag"] != "cannot tell" for c in one_dim(cell_list) if c["key"] != ("all",) * 4)
+    return ("GO" if est else ("REVIEW" if anyt else "NO-GO")), est
 
 
 def report_table(cell_list, diffs, rep):
-    rep.say("Par situation (effet d'un bloc plus haut de 1 ecart-type, points de probabilite [IC95 % bootstrap par match]) ; bilan(w) = gain - w x cout ;")
-    rep.say("w* = poids d'un tir concede (par rapport a un tir cree) au-dela duquel garder la ligne basse est preferable (si cout > 0 et gain > 0).")
-    rep.say(f"{'situation':>34s} {'n':>6s} | {'cout':>20s} {'gain':>20s} | {'bilan w=1':>20s} {'bilan w=2':>20s} | {'w*':>5s} | lecture (w=1 / w=2)")
+    rep.say("By situation (effect of a block 1 SD higher, probability points [95% CI bootstrap by match]); net(w) = gain - w x cost;")
+    rep.say("w* = weight of a conceded shot (relative to a created shot) beyond which keeping the line deep is preferable (if cost > 0 and gain > 0).")
+    rep.say(f"{'situation':>34s} {'n':>6s} | {'cost':>20s} {'gain':>20s} | {'net w=1':>20s} {'net w=2':>20s} | {'w*':>5s} | reading (w=1 / w=2)")
     for c in one_dim(cell_list):
         s1, s2 = summarize(c, 1.0), summarize(c, 2.0)
         w = f"{s1['wstar']:5.1f}" if np.isfinite(s1["wstar"]) else "   - "
         rep.say(f"{label(c['key']):>34s} {c['n']:6d} | {s1['cost']:+5.2f} [{s1['cost_ci'][0]:+.2f};{s1['cost_ci'][1]:+.2f}] {s1['gain']:+5.2f} [{s1['gain_ci'][0]:+.2f};{s1['gain_ci'][1]:+.2f}] | "
                 f"{s1['net']:+5.2f} [{s1['net_ci'][0]:+.2f};{s1['net_ci'][1]:+.2f}] {s2['net']:+5.2f} [{s2['net_ci'][0]:+.2f};{s2['net_ci'][1]:+.2f}] | {w} | {s1['tag']} / {s2['tag']}")
-    rep.say("\nDifference de bilan(w=1) entre strates extremes (IC95 % bootstrap par match) et signe dans les deux moities de matchs :")
+    rep.say("\nDifference in net(w=1) between extreme strata (95% CI bootstrap by match) and sign in the two halves of matches:")
     for x in diffs:
         if x.get("ok") is None:
-            rep.say(f"   {x['dim']} : {x['a']} contre {x['b']} : strate trop petite, non evaluee")
+            rep.say(f"   {x['dim']}: {x['a']} vs {x['b']}: stratum too small, not evaluated")
         else:
-            rep.say(f"   {x['dim']} : {x['a']} moins {x['b']} : {x['diff']:+.2f} [{x['ci'][0]:+.2f};{x['ci'][1]:+.2f}] ; moities {x['halves'][0]:+.2f} / {x['halves'][1]:+.2f} -> {'ETABLIE' if x['ok'] else 'non etablie'}")
+            rep.say(f"   {x['dim']}: {x['a']} minus {x['b']}: {x['diff']:+.2f} [{x['ci'][0]:+.2f};{x['ci'][1]:+.2f}]; halves {x['halves'][0]:+.2f} / {x['halves'][1]:+.2f} -> {'ESTABLISHED' if x['ok'] else 'not established'}")
     v, est = verdict(cell_list, diffs)
-    rep.say(f"\nVERDICT TABLE DE DECISION : {v}   (dimensions avec difference etablie : {', '.join(est) if est else 'aucune'})")
-    rep.say("Lecture : le bilan n'est PAS un optimum ; il dit dans quel sens la balance penche dans chaque situation. Association, 20 matchs.")
+    rep.say(f"\nVERDICT DECISION TABLE: {v}   (dimensions with an established difference: {', '.join(est) if est else 'none'})")
+    rep.say("Reading: the net balance is NOT an optimum; it says which way the balance leans in each situation. Association, 20 matches.")
     return v
 
 
 # ------------------------------------------------------------------ interactions score / minute
 def interaction_test(d, rep):
-    """Le score et la minute modifient-ils le bilan a porteur et zone egaux ? (net15 ~ f_res + controles + interactions)."""
-    rep.say("N : LE SCORE ET LE MOMENT CHANGENT-ILS LE BILAN DE LA LIGNE HAUTE A SITUATION EGALE ?")
-    ctrl = CTRL + ["libre", "adv", "score_c", "f_min", "f_age"]
-    feats = ["f_res"] + ctrl + ["x_libre", "x_adv", "x_score_c", "x_f_min"]
-    rep.say(f"{len(d)} moments, {d.match_id.nunique()} matchs. 1 but d'ecart de score = 1 unite ; 1 ecart-type de minute = {d.minute.std():.0f} min ; 1 ecart-type de ligne = {d.res.std():.1f} m.")
+    """Do score and minute change the net balance at equal carrier and zone? (net15 ~ f_res + controls + interactions)."""
+    rep.say("N: DO SCORE AND TIME CHANGE THE NET BALANCE OF THE HIGH LINE AT EQUAL SITUATION?")
+    ctrl = CTRL + ["free", "adv", "score_c", "f_min", "f_age"]
+    feats = ["f_res"] + ctrl + ["x_free", "x_adv", "x_score_c", "x_f_min"]
+    rep.say(f"{len(d)} moments, {d.match_id.nunique()} matches. 1 goal of score difference = 1 unit; 1 SD of minute = {d.minute.std():.0f} min; 1 SD of line = {d.res.std():.1f} m.")
 
     def coefs(s, y):
         names, b, se = ols_cl(s[y].values, s[feats], s.match_id.values)
         return {n: (100 * x, 100 * (x - 1.96 * e), 100 * (x + 1.96 * e)) for n, x, e in zip(names, b, se)}
-    rep.say(f"{'resultat':>10s} {'variable':>12s} {'tout':>24s} {'moitie 0':>9s} {'moitie 1':>9s}")
+    rep.say(f"{'outcome':>10s} {'variable':>12s} {'overall':>24s} {'half 0':>9s} {'half 1':>9s}")
     res = {}
     for y in ("net15", "opp15", "own15"):
         full = coefs(d, y)
         h = [coefs(d[d.half == k], y) for k in (0, 1)]
-        for v in ("f_res", "x_libre", "x_adv", "x_score_c", "x_f_min"):
+        for v in ("f_res", "x_free", "x_adv", "x_score_c", "x_f_min"):
             e = full[v]
             rep.say(f"{y:>10s} {v:>12s} {e[0]:+7.2f} [{e[1]:+.2f};{e[2]:+.2f}] {h[0][v][0]:+9.2f} {h[1][v][0]:+9.2f}")
         res[y] = (full, h)
@@ -212,11 +212,11 @@ def interaction_test(d, rep):
         ok[v] = (e[1] > 0 or e[2] < 0, np.sign(h[0][v][0]) == np.sign(h[1][v][0]) == np.sign(e[0]))
     est = [v for v in ok if ok[v][0] and ok[v][1]]
     one = [v for v in ok if ok[v][0]]
-    verdict_ = "GO" if est else ("A VOIR" if one else "NO-GO")
-    rep.say(f"VERDICT INTERACTIONS : {verdict_}   (net15 : score {full['x_score_c'][0]:+.2f} [{full['x_score_c'][1]:+.2f};{full['x_score_c'][2]:+.2f}] ; "
+    verdict_ = "GO" if est else ("REVIEW" if one else "NO-GO")
+    rep.say(f"VERDICT INTERACTIONS: {verdict_}   (net15: score {full['x_score_c'][0]:+.2f} [{full['x_score_c'][1]:+.2f};{full['x_score_c'][2]:+.2f}]; "
             f"minute {full['x_f_min'][0]:+.2f} [{full['x_f_min'][1]:+.2f};{full['x_f_min'][2]:+.2f}])")
-    rep.say("Lecture : score_c = avance de T (positif = T mene). x_score_c < 0 = bilan moins bon quand T mene ; x_f_min > 0 = meilleur en fin de match. "
-            "Un NO-GO n'etablit pas l'absence d'effet : 20 matchs.")
+    rep.say("Reading: score_c = lead of T (positive = T leads). x_score_c < 0 = worse net balance when T leads; x_f_min > 0 = better late in the match. "
+            "A NO-GO does not establish the absence of an effect: 20 matches.")
     return verdict_, full
 
 
@@ -232,12 +232,12 @@ def _oof(d, feats, y, folds):
 
 
 def model_validation(d, rep, nb=300, rng=None):
-    """La situation, puis la hauteur de ligne, puis ses interactions : AUC hors echantillon (5 blocs de matchs), IC bootstrap des differences."""
+    """The situation, then line height, then its interactions: out-of-sample AUC (5 blocks of matches), bootstrap CI of the differences."""
     rng = rng or np.random.default_rng(305)
-    rep.say("M : UN MODELE DE LA SITUATION PREDIT-IL MIEUX AVEC LA HAUTEUR DE LIGNE ET SES INTERACTIONS ? (hors echantillon, 5 blocs de matchs)")
-    s0 = ["f_bx", "f_bx2", "f_ay", "f_dg", "f_dg2", "libre", "score_c", "f_min", "f_age"]
+    rep.say("M: DOES A MODEL OF THE SITUATION PREDICT BETTER WITH LINE HEIGHT AND ITS INTERACTIONS? (out of sample, 5 blocks of matches)")
+    s0 = ["f_bx", "f_bx2", "f_ay", "f_dg", "f_dg2", "free", "score_c", "f_min", "f_age"]
     s1 = s0 + ["f_res"]
-    s2 = s1 + ["x_libre", "x_adv", "x_score_c", "x_f_min", "adv"]
+    s2 = s1 + ["x_free", "x_adv", "x_score_c", "x_f_min", "adv"]
     ids = d.match_id.unique()
     folds = np.array_split(rng.permutation(ids), min(5, len(ids)))
     ms = list(ids)
@@ -255,14 +255,14 @@ def model_validation(d, rep, nb=300, rng=None):
             d12.append(a["S2"] - a["S1"])
         a = {k: auc(yy, P[k]) for k in P}
         c01, c12 = pct(d01), pct(d12)
-        for k, lab in (("S0", "situation seule"), ("S1", "+ hauteur de ligne"), ("S2", "+ interactions")):
+        for k, lab in (("S0", "situation only"), ("S1", "+ line height"), ("S2", "+ interactions")):
             tail = f"| {a['S1'] - a['S0']:+.4f} [{c01[0]:+.4f};{c01[1]:+.4f}]" if k == "S1" else (
                 f"| {'':>24s} {a['S2'] - a['S1']:+.4f} [{c12[0]:+.4f};{c12[1]:+.4f}]" if k == "S2" else "")
             rep.say(f"{y:>6s} {lab:>22s} {a[k]:7.4f} {tail}")
         out[y] = (a["S1"] - a["S0"], c01, a["S2"] - a["S1"], c12)
     first = any(v[0] >= 0.005 and v[1][0] > 0 for v in out.values())
     both = any(v[0] >= 0.005 and v[1][0] > 0 and v[2] >= 0.005 and v[3][0] > 0 for v in out.values())
-    v = "GO" if both else ("A VOIR" if first else "NO-GO")
-    rep.say(f"VERDICT MODELE : {v}   (la hauteur de ligne ajoute a la situation : {first} ; les interactions ajoutent : {both})")
-    rep.say("Lecture : un gain d'AUC faible est normal pour des evenements rares (2 % de tirs) ; le modele sert a verifier que la structure du bilan n'est pas un artefact d'echantillon.")
+    v = "GO" if both else ("REVIEW" if first else "NO-GO")
+    rep.say(f"VERDICT MODEL: {v}   (line height adds to the situation: {first}; the interactions add: {both})")
+    rep.say("Reading: a small AUC gain is normal for rare events (2% of shots); the model serves to check that the structure of the net balance is not a sample artefact.")
     return v

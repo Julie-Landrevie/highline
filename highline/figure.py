@@ -1,4 +1,4 @@
-"""Figure 1 : bilan (gain - cout) d'un bloc plus haut selon la situation, et contre-pressing contre repli."""
+"""Figure 1: net balance (gain - cost) of a higher block by situation, and counter-press versus recovery."""
 import matplotlib
 
 matplotlib.use("Agg")
@@ -10,7 +10,7 @@ from . import i18n
 from .stats import pct
 
 
-def make(cell_list, lev, path, lang="fr"):
+def make(cell_list, lev, path, lang="en"):
     F = i18n.FIG[lang]
     fig, ax = plt.subplots(1, 2, figsize=(13, 5.6))
     cs = dec.one_dim(cell_list)
@@ -31,12 +31,12 @@ def make(cell_list, lev, path, lang="fr"):
         kk = [k for k in lev["strata"] if lev["point"].get(k) is not None]
         for i, k in enumerate(kk):
             lo, hi = pct(lev["boots"][k])
-            col = {"pressing": "tab:green", "repli": "tab:purple", None: "grey"}[lev["pref"][k]]
+            col = {"pressing": "tab:green", "recovery": "tab:purple", None: "grey"}[lev["pref"][k]]
             ax[1].plot([lo, hi], [i, i], color=col, lw=2)
             ax[1].plot(lev["point"][k]["D"], i, "o", color=col)
         ax[1].axvline(0, color="grey", lw=0.8)
         ax[1].set_yticks(range(len(kk)))
-        ax[1].set_yticklabels([i18n.DIMN[lang]["ensemble"] if k == "ensemble" else f"{i18n.DIMN[lang][k[0]]} : {i18n.DIMN[lang][k[1]]}" for k in kk], fontsize=8)
+        ax[1].set_yticklabels([i18n.DIMN[lang]["overall"] if k == "overall" else f"{i18n.DIMN[lang][k[0]]} : {i18n.DIMN[lang][k[1]]}" for k in kk], fontsize=8)
         ax[1].invert_yaxis()
         ax[1].set_xlabel(F["x1"], fontsize=8)
         ax[1].set_title(F["t1"], fontsize=10)

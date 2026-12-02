@@ -1,5 +1,5 @@
 {
-  "about": "Protocole d'analyse / analysis protocol. Seuils, constantes et regles de verdict de highline. Les controles C1, C2, C4, C5 ont ete fixes avant de regarder les resultats ; C3, C6, C7 sont post hoc et marques comme tels. Thresholds and verdict rules; C1, C2, C4, C5 were fixed before looking at results; C3, C6, C7 are post hoc and labelled so. `pytest tests/test_protocol.py` verifie que ce fichier est identique au code / checks that this file matches the code.",
+  "about": "Analysis protocol. Thresholds, constants and verdict rules of highline. Checks C1, C2, C4, C5 were fixed before looking at the results; C3, C6, C7 are post hoc and labelled as such. `pytest tests/test_protocol.py` checks that this file is identical to the code.",
   "constants": {
     "step_frames": 20,
     "horizon_frames": 150,
@@ -35,12 +35,12 @@
     "C1": {
       "timing": "pre-registered",
       "go": "median gap <= 0.10 m and >= 95% of gaps <= 0.5 m and best frame shift = 0",
-      "a_voir": ">= 90% of gaps <= 0.5 m and best shift = 0"
+      "review": ">= 90% of gaps <= 0.5 m and best shift = 0"
     },
     "C2": {
       "timing": "pre-registered",
       "go": "shot label agreement >= 98%",
-      "a_voir": ">= 90%"
+      "review": ">= 90%"
     },
     "C3": {
       "timing": "post hoc",
@@ -71,7 +71,7 @@
     "ci": "bootstrap over matches, 2.5-97.5 percentiles",
     "verdict": {
       "GO": "lower bound > 0",
-      "A_VOIR": "point > 0 and interval contains 0",
+      "REVIEW": "point > 0 and interval contains 0",
       "NO_GO": "point <= 0"
     },
     "information_only": [
@@ -106,7 +106,7 @@
     },
     "verdict": {
       "ROBUST": "all signs as in the base and the CI of free-minus-pressed excludes 0 in every variant",
-      "A_VOIR": "signs kept but that CI contains 0 in at least one variant",
+      "REVIEW": "signs kept but that CI contains 0 in at least one variant",
       "FRAGILE": "a sign changes in at least one variant"
     },
     "not_covered": "definition of free/pressed (provider pressure level) and the position-error scale, fixed upstream in frames.py",

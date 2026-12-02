@@ -1,4 +1,4 @@
-"""Chargement des donnees ouvertes SkillCorner (tracking, evenements dynamiques). Telechargement a la demande dans un dossier local (non versionne)."""
+"""Loading of the open SkillCorner data (tracking, dynamic events). Downloaded on demand into a local folder (not versioned)."""
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -25,10 +25,10 @@ def get_dir():
 
 
 def set_goal_reference(mode):
-    """'line' (ligne de but, par defaut) ou 'gk_median' (position mediane du gardien, premiere version)."""
+    """'line' (goal line, default) or 'gk_median' (median goalkeeper position, first version)."""
     global _GOAL_REF
     if mode not in ("line", "gk_median"):
-        raise ValueError("reference de but : 'line' ou 'gk_median'")
+        raise ValueError("goal reference: 'line' or 'gk_median'")
     _GOAL_REF = mode
 
 
@@ -61,7 +61,7 @@ def grp_of(acr):
 
 @lru_cache(maxsize=2)
 def load_match(mid):
-    """Tableaux image x joueur : X, Y, D (1 detecte, 0 extrapole, NaN absent), balle, periode, equipe et poste de chaque colonne."""
+    """Frame x player tables: X, Y, D (1 detected, 0 extrapolated, NaN absent), ball, period, team and position of each column."""
     meta = json.load(open(fetch(f"{cfg.RAW}/{mid}/{mid}_match.json", _DIR / f"{mid}_match.json")))
     pl = pd.DataFrame([{"player_id": p["id"], "team_id": p["team_id"], "grp": grp_of(p["player_role"]["acronym"])} for p in meta["players"]])
     cols = sorted(pl.player_id)
@@ -101,11 +101,11 @@ def load_match(mid):
 
 
 def own_goal_sign(T, reference=None):
-    """Par periode et equipe : abscisse du but defendu.
+    """Per period and team: x-coordinate of the defended goal.
 
-    reference='line' (defaut) : ligne de but, +/- demi-longueur du terrain ; le signe vient de la position mediane du gardien.
-    reference='gk_median' : position mediane du gardien (premiere version : decalee de 10 a 18 m de la ligne de but, car le gardien
-    n'est pas observe la plupart du temps et se tient souvent haut). Les distances 'a son but' du reste du code en dependent."""
+    reference='line' (default): goal line, +/- half the pitch length; the sign comes from the median goalkeeper position.
+    reference='gk_median': median goalkeeper position (first version: shifted by 10 to 18 m from the goal line, because the goalkeeper
+    is not observed most of the time and often stands high). The 'distance to its goal' values in the rest of the code depend on it."""
     ref = reference or _GOAL_REF
     gx = {}
     for per in np.unique(T["PER"][T["PER"] > 0]):
@@ -125,7 +125,7 @@ def load_events(mid):
 
 
 def possession_array(ev, f0, n):
-    """Equipe en possession a chaque image (a partir des evenements player_possession)."""
+    """Team in possession at each frame (from the player_possession events)."""
     p = ev[ev.event_type == "player_possession"].dropna(subset=["frame_start", "team_id"]).sort_values("frame_start")
     poss = np.full(n, np.nan)
     fs = p.frame_start.astype(int).values - f0

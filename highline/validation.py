@@ -1,34 +1,34 @@
-"""T1 : le verdict par situation fait-il mieux, hors echantillon, qu'une regle unique de hauteur de ligne ?
+"""T1: does the verdict by situation do better, out of sample, than a single line-height rule?
 
-REGLE ECRITE ET COMMITEE AVANT TOUT RESULTAT (voir aussi docs/PROTOCOLE.json, "validation").
+RULE WRITTEN AND COMMITTED BEFORE ANY RESULT (see also docs/PROTOCOL.json, "validation").
 
-Pourquoi. La video dit « un staff choisit sa hauteur de bloc avec des moyennes ». L'heterogeneite de l'effet (porteur libre contre presse)
-est deja estimee et repliquee par moities de matchs ; ce test demande autre chose : separer libre et presse ameliore-t-il la prediction sur
-des matchs jamais vus, par rapport a une pente unique ?
+Why. The video says "a staff chooses its block height from averages". The heterogeneity of the effect (free versus pressed carrier)
+is already estimated and replicated by halves of matches; this test asks something else: does separating free and pressed improve prediction on
+matches never seen, compared with a single slope?
 
-Unite : moment defensif de `decision.prepare(df, strict=True)` (bloc installe, balle >= 35 m de son but). Resultat principal : net15 = tir de l'equipe
-moins tir adverse dans les 15 s, modele lineaire (meme estimateur que les cellules du tableau de decision).
-Modeles (memes controles de position de balle, memes effets principaux `libre` et `adv`) :
-  G  : une pente de hauteur de ligne residuelle (f_res) ;
-  S1 : G + f_res x libre  (la pente depend du porteur) ;
-  S2 : S1 + f_res x adv   (la pente depend aussi de la zone ; secondaire).
-Validation : on laisse de cote un match a la fois (un pli par match). Mesure : reduction relative de l'erreur quadratique, 100 x (SSE_G - SSE_S1) / SSE_G
-(positive = S1 fait mieux), IC95 % par bootstrap sur les MATCHS (pas sur les moments : plusieurs moments d'une meme possession se ressemblent).
-Verdict (principal, S1 contre G) :
-  GO     si la borne basse de l'IC est > 0 ;
-  A VOIR si la reduction est > 0 mais l'IC contient 0 ;
-  NO-GO  si la reduction est <= 0.
-Information, sans verdict : S2 contre G ; perte logarithmique (regression logistique) de tir adverse et de tir de l'equipe, S1 contre G ; test de
-permutation (le porteur est tire au hasard parmi les moments d'un meme match ; on compte la part des tirages qui font au moins aussi bien).
-Les modeles ne sont pas ajustes apres avoir vu le resultat. Limite connue : les variables standardisees (zs) utilisent la moyenne et l'ecart-type de
-tout l'echantillon, sans les resultats (fuite negligeable).
+Unit: defensive moment of `decision.prepare(df, strict=True)` (settled block, ball >= 35 m from its goal). Main outcome: net15 = own shot
+minus opponent shot within 15 s, linear model (same estimator as the cells of the decision table).
+Models (same ball-position controls, same main effects `free` and `adv`):
+  G  : one slope of residual line height (f_res);
+  S1 : G + f_res x free  (the slope depends on the carrier);
+  S2 : S1 + f_res x adv   (the slope also depends on the zone; secondary).
+Validation: one match is left out at a time (one fold per match). Measure: relative reduction of the squared error, 100 x (SSE_G - SSE_S1) / SSE_G
+(positive = S1 does better), 95% CI by bootstrap over MATCHES (not over moments: several moments of the same possession look alike).
+Verdict (main, S1 against G):
+  GO     if the lower bound of the CI is > 0;
+  REVIEW if the reduction is > 0 but the CI contains 0;
+  NO-GO  if the reduction is <= 0.
+Information, no verdict: S2 against G; log loss (logistic regression) of opponent shot and own shot, S1 against G;
+permutation test (the carrier is drawn at random among the moments of the same match; we count the share of draws that do at least as well).
+The models are not adjusted after seeing the result. Known limit: the standardised variables (zs) use the mean and SD of
+the whole sample, without the outcomes (negligible leakage).
 """
 import numpy as np
 
 from .decision import CTRL
 
-BASE = CTRL + ["libre", "adv"]
-FEATS = dict(G=["f_res"] + BASE, S1=["f_res"] + BASE + ["x_libre"], S2=["f_res"] + BASE + ["x_libre", "x_adv"])
+BASE = CTRL + ["free", "adv"]
+FEATS = dict(G=["f_res"] + BASE, S1=["f_res"] + BASE + ["x_free"], S2=["f_res"] + BASE + ["x_free", "x_adv"])
 NB_DEFAULT, NPERM_DEFAULT, SEED = 2000, 200, 4242
 
 
@@ -50,7 +50,7 @@ def _fit_logit(X, y, iters=25, ridge=1e-6):
 
 
 def _lomo(X, y, ids, kind="ols"):
-    """Un pli par match : retourne (matchs, n, perte totale du match). OLS : somme des carres ; logit : somme de la perte logarithmique."""
+    """One fold per match: returns (matches, n, total loss of the match). OLS: sum of squares; logit: sum of log loss."""
     ms = np.unique(ids)
     n, loss = [], []
     for m in ms:
@@ -80,26 +80,26 @@ def _boot(lg, ls, nb, rng):
 
 
 def _verdict(point, lo):
-    return "GO" if lo > 0 else ("A VOIR" if point > 0 else "NO-GO")
+    return "GO" if lo > 0 else ("REVIEW" if point > 0 else "NO-GO")
 
 
 def situation_vs_rule(d, rep=None, nb=NB_DEFAULT, nperm=NPERM_DEFAULT, seed=SEED):
-    """d : sortie de decision.prepare(df, strict=True). Retourne dict(verdict, gain, ci, ...) ; ecrit le detail dans rep si fourni."""
+    """d: output of decision.prepare(df, strict=True). Returns dict(verdict, gain, ci, ...); writes the detail to rep if given."""
     say = rep.say if rep is not None else (lambda s: None)
     rng = np.random.default_rng(seed)
     d = d.reset_index(drop=True)
     ids = d.match_id.values
     y = d.net15.values.astype(float)
-    say("T1 : LE VERDICT PAR SITUATION FAIT-IL MIEUX QU'UNE REGLE UNIQUE, HORS ECHANTILLON ? (un match laisse de cote a la fois)")
-    say(f"{len(d)} moments, {len(np.unique(ids))} matchs ; resultat principal : net15 (tir de l'equipe moins tir adverse, 15 s), erreur quadratique.")
+    say("T1: DOES THE VERDICT BY SITUATION DO BETTER THAN A SINGLE RULE, OUT OF SAMPLE? (one match left out at a time)")
+    say(f"{len(d)} moments, {len(np.unique(ids))} matches; main outcome: net15 (own shot minus opponent shot, 15 s), squared error.")
     _, n, lg = _lomo(_X(d, FEATS["G"]), y, ids)
     _, _, l1 = _lomo(_X(d, FEATS["S1"]), y, ids)
     _, _, l2 = _lomo(_X(d, FEATS["S2"]), y, ids)
     g1, g2 = _rel_gain(lg, l1), _rel_gain(lg, l2)
     c1, c2 = _boot(lg, l1, nb, rng), _boot(lg, l2, nb, rng)
     v = _verdict(g1, c1[0])
-    say(f"  S1 (pente selon le porteur) contre G (une pente) : reduction de l'erreur {g1:+.3f} % [{c1[0]:+.3f} ; {c1[1]:+.3f}]")
-    say(f"  S2 (porteur et zone) contre G, information : {g2:+.3f} % [{c2[0]:+.3f} ; {c2[1]:+.3f}]")
+    say(f"  S1 (slope by carrier) against G (one slope): error reduction {g1:+.3f}% [{c1[0]:+.3f}; {c1[1]:+.3f}]")
+    say(f"  S2 (carrier and zone) against G, information: {g2:+.3f}% [{c2[0]:+.3f}; {c2[1]:+.3f}]")
     sec = {}
     for tgt in ("opp15", "own15"):
         yy = d[tgt].values.astype(float)
@@ -107,20 +107,20 @@ def situation_vs_rule(d, rep=None, nb=NB_DEFAULT, nperm=NPERM_DEFAULT, seed=SEED
         _, _, b = _lomo(_X(d, FEATS["S1"]), yy, ids, "logit")
         gg, cc = _rel_gain(a, b), _boot(a, b, nb, rng)
         sec[tgt] = (gg, tuple(cc))
-        say(f"  perte logarithmique, {tgt}, S1 contre G, information : {gg:+.3f} % [{cc[0]:+.3f} ; {cc[1]:+.3f}]")
+        say(f"  log loss, {tgt}, S1 against G, information: {gg:+.3f}% [{cc[0]:+.3f}; {cc[1]:+.3f}]")
     perm = []
     for _ in range(nperm):
         dp = d.copy()
-        dp["libre"] = d.groupby("match_id")["libre"].transform(lambda s: rng.permutation(s.values))
-        dp["x_libre"] = dp.f_res * dp.libre
+        dp["free"] = d.groupby("match_id")["free"].transform(lambda s: rng.permutation(s.values))
+        dp["x_free"] = dp.f_res * dp.free
         d2 = d.copy()
-        d2["x_libre"] = dp["x_libre"]
+        d2["x_free"] = dp["x_free"]
         _, _, lp = _lomo(_X(d2, FEATS["S1"]), y, ids)
         perm.append(_rel_gain(lg, lp))
     p = (1 + sum(x >= g1 for x in perm)) / (1 + len(perm)) if perm else float("nan")
-    say(f"  permutation du porteur dans chaque match ({nperm} tirages), information : p = {p:.3f} (part des tirages au moins aussi bons)")
-    txt = {"GO": "separer libre et presse ameliore la prediction hors echantillon.",
-           "A VOIR": "la separation va dans le bon sens hors echantillon mais n'est pas etablie avec ces matchs.",
-           "NO-GO": "la separation n'ameliore pas la prediction hors echantillon : ne pas affirmer que le verdict par situation fait mieux que la moyenne."}[v]
-    say(f"VERDICT T1 : {v}   ({txt})")
+    say(f"  carrier permutation within each match ({nperm} draws), information: p = {p:.3f} (share of draws at least as good)")
+    txt = {"GO": "separating free and pressed improves out-of-sample prediction.",
+           "REVIEW": "the separation goes the right way out of sample but is not established with these matches.",
+           "NO-GO": "the separation does not improve out-of-sample prediction: do not claim that the verdict by situation does better than the average."}[v]
+    say(f"VERDICT T1: {v}   ({txt})")
     return dict(verdict=v, gain=float(g1), ci=(float(c1[0]), float(c1[1])), s2=(float(g2), (float(c2[0]), float(c2[1]))), secondary=sec, perm_p=float(p), n=int(n.sum()))

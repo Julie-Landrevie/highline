@@ -1,4 +1,4 @@
-"""Rendu 3D : une scene synthetique doit produire une image, avec les deux aspects et sans donnees SkillCorner."""
+"""3D render: a synthetic scene must produce an image, with both looks and without SkillCorner data."""
 import numpy as np
 import pytest
 
@@ -24,30 +24,30 @@ def _scene(n=12):
                 line=[31.0] * n, sd=[1.4] * n)
 
 
-@pytest.mark.parametrize("look", ["charte", "realiste"])
-def test_rendu_image_fixe(tmp_path, look):
-    out = R.render(_scene(), str(tmp_path / "m"), lang="fr", style="plain", gif=False, mp4=False, look=look, size=400)
+@pytest.mark.parametrize("look", ["brand", "realistic"])
+def test_render_still(tmp_path, look):
+    out = R.render(_scene(), str(tmp_path / "m"), lang="en", style="plain", gif=False, mp4=False, look=look, size=400)
     assert out == [str(tmp_path / "m") + ".png"]
     assert (tmp_path / "m.png").stat().st_size > 5000
 
 
-def test_un_joueur_non_detecte_reste_distinct():
-    """Un joueur non detecte est dessine translucide : sa transparence ne doit jamais etre celle d'un joueur observe."""
+def test_undetected_player_stays_distinct():
+    """An undetected player is drawn translucent: its transparency must never be that of an observed player."""
     polys, cols = R._body(10.0, 0.0, (0.1, 0.5, 0.5), 0.42)
     assert all(c[3] == pytest.approx(0.42) for c in cols)
     polys, cols = R._body(10.0, 0.0, (0.1, 0.5, 0.5), 1.0)
     assert all(c[3] == pytest.approx(1.0) for c in cols)
 
 
-def test_dix_joueurs_de_champ_par_equipe():
-    """La scene de test, comme un vrai moment, compte 10 joueurs de champ par equipe (le gardien en plus)."""
+def test_ten_outfield_players_per_team():
+    """The test scene, like a real moment, has 10 outfield players per team (plus the goalkeeper)."""
     sc = _scene()
     for side in ("a", "d"):
         assert sum(1 for p in sc["players"] if p["side"] == side and not p["gk"]) == 10
 
 
-def test_ballon_a_pentagones_qui_roule():
-    """Le ballon montre des pentagones sombres sur fond clair, et le motif change quand il roule."""
+def test_ball_with_pentagons_rolls():
+    """The ball shows dark pentagons on a light background, and the pattern changes when it rolls."""
     polys, c0 = R._ball(10.0, 0.0, R.BALL_R, np.eye(3), "#ffffff", "#1c1917")
     lum = np.array([sum(c[:3]) for c in c0])
     assert lum.max() > 2.0 and lum.min() < 0.6
@@ -57,13 +57,13 @@ def test_ballon_a_pentagones_qui_roule():
 
 def test_format_video_16_9(tmp_path):
     from PIL import Image
-    R.render(_scene(), str(tmp_path / "v"), lang="fr", style="plain", gif=False, mp4=False, look="realiste", fmt="video", size=300)
+    R.render(_scene(), str(tmp_path / "v"), lang="en", style="plain", gif=False, mp4=False, look="realistic", fmt="video", size=300)
     w, h = Image.open(tmp_path / "v.png").size
     assert abs(w / h - 16 / 9) < 0.02
 
 
-def test_aucun_joueur_de_champ_n_est_hors_cadre():
-    """Regression : un attaquant tres loin de la camera (x d'origine > 87 m) etait coupe par un cadrage minimal fixe."""
+def test_no_outfield_player_is_out_of_frame():
+    """Regression: an attacker very far from the camera (original x > 87 m) was cut off by a fixed minimal framing."""
     sc = _scene()
     far = [p for p in sc["players"] if p["side"] == "a" and not p["gk"]][0]
     far["x"] = [90.0 + 0.1 * i for i in range(len(far["x"]))]
@@ -72,52 +72,52 @@ def test_aucun_joueur_de_champ_n_est_hors_cadre():
     assert S["xlo"] < xmin - 5
 
 
-@pytest.mark.parametrize("view", ["haut", "diffusion", "coin"])
-def test_angles_de_camera(tmp_path, view):
-    """Chaque angle de camera produit une image, sans donnees SkillCorner."""
-    out = R.render(_scene(), str(tmp_path / "v"), lang="fr", style="plain", gif=False, mp4=False, look="realiste", fmt="video", size=300, view=view)
+@pytest.mark.parametrize("view", ["top", "broadcast", "corner"])
+def test_camera_angles(tmp_path, view):
+    """Each camera angle produces an image, without SkillCorner data."""
+    out = R.render(_scene(), str(tmp_path / "v"), lang="en", style="plain", gif=False, mp4=False, look="realistic", fmt="video", size=300, view=view)
     assert out == [str(tmp_path / "v") + ".png"]
     assert (tmp_path / "v.png").stat().st_size > 3000
 
 
-def test_disque_du_gardien_masque_par_defaut(tmp_path):
-    """Le gardien n'entre pas dans la ligne : son disque d'incertitude n'est dessine que sur demande (gk_disc=True)."""
+def test_goalkeeper_disc_hidden_by_default(tmp_path):
+    """The goalkeeper is not part of the line: its uncertainty disc is drawn only on request (gk_disc=True)."""
     sc = _scene()
     gk = [p for p in sc["players"] if p["gk"]][0]
     gk["det"] = [0] * len(gk["det"])
     gk["r"] = [12.0] * len(gk["r"])
     sizes = {}
     for flag in (False, True):
-        R.render(sc, str(tmp_path / f"g{int(flag)}"), lang="fr", style="plain", gif=False, mp4=False, look="realiste", size=300, gk_disc=flag)
+        R.render(sc, str(tmp_path / f"g{int(flag)}"), lang="en", style="plain", gif=False, mp4=False, look="realistic", size=300, gk_disc=flag)
         sizes[flag] = (tmp_path / f"g{int(flag)}.png").read_bytes()
     assert sizes[False] != sizes[True]
 
 
-def test_fond_sombre_en_realiste_et_creme_en_charte(tmp_path):
-    """Le cadre blanc de la cage doit se detacher : fond sombre pour l'aspect realiste, fond creme de la charte pour l'aspect charte."""
+def test_dark_background_in_realistic_cream_in_brand(tmp_path):
+    """The white goal frame must stand out: dark background for the realistic look, cream background for the brand look."""
     from PIL import Image
-    R.render(_scene(), str(tmp_path / "r"), lang="fr", style="plain", gif=False, mp4=False, look="realiste", fmt="video", size=300)
-    R.render(_scene(), str(tmp_path / "c"), lang="fr", style="plain", gif=False, mp4=False, look="charte", fmt="video", size=300)
+    R.render(_scene(), str(tmp_path / "r"), lang="en", style="plain", gif=False, mp4=False, look="realistic", fmt="video", size=300)
+    R.render(_scene(), str(tmp_path / "c"), lang="en", style="plain", gif=False, mp4=False, look="brand", fmt="video", size=300)
     dark = Image.open(tmp_path / "r.png").convert("RGB").getpixel((2, 2))
     cream = Image.open(tmp_path / "c.png").convert("RGB").getpixel((2, 2))
     assert sum(dark) / 3 < 70 and sum(cream) / 3 > 230
 
 
-def test_gardien_distinct_et_jamais_derriere_sa_ligne_de_but():
-    """Le gardien porte un maillot different de celui des defenseurs, et une position extrapolee ne le place jamais derriere son but."""
-    for look in ("charte", "realiste"):
+def test_goalkeeper_distinct_and_never_behind_goal_line():
+    """The goalkeeper wears a different kit from the defenders, and an extrapolated position never places him behind his goal."""
+    for look in ("brand", "realistic"):
         assert R.LOOKS[look]["gk"] != R.LOOKS[look]["dfd"]
     sc = _scene()
     gk = [p for p in sc["players"] if p["gk"]][0]
-    gk["x"] = [-4.0 + 0.1 * i for i in range(len(gk["x"]))]       # position extrapolee hors du terrain, derriere le but
+    gk["x"] = [-4.0 + 0.1 * i for i in range(len(gk["x"]))]       # extrapolated position off the pitch, behind the goal
     gk["y"] = [45.0] * len(gk["y"])
     S = R.prepare(sc, 3)
     g = [q for q in S["players"] if q["gk"]][0]
     assert np.nanmax(g["x"]) <= S["L"] - 0.5 and np.nanmax(np.abs(g["y"])) <= 33.0
 
 
-def test_ballon_pose_au_sol():
-    """Le ballon touche le sol : son point le plus bas est a z = 0 (pas de ballon qui flotte)."""
+def test_ball_on_the_ground():
+    """The ball touches the ground: its lowest point is at z = 0 (no floating ball)."""
     polys, _ = R._ball(10.0, 0.0, R.BALL_R, np.eye(3), "#ffffff", "#1c1917")
     zmin = min(v[2] for poly in polys for v in poly)
     assert zmin == pytest.approx(0.0, abs=1e-9)

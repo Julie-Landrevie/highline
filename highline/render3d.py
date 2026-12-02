@@ -1,18 +1,18 @@
-"""Rendu 3D d'un moment reel (image fixe, GIF, MP4) : ce que la camera voit, ce qu'elle ne voit pas, et la ligne qui en decoule.
+"""3D rendering of a real moment (still image, GIF, MP4): what the camera sees, what it does not see, and the line that follows.
 
-    python -m highline.render3d --out out/moment3d              # choisit un moment (moment.select) et ecrit .png, .gif et .mp4 si ffmpeg est present
+    python -m highline.render3d --out out/moment3d              # picks a moment (moment.select) and writes .png, .gif and .mp4 if ffmpeg is present
     python -m highline.render3d --match 1996435 --team 869 --frame 10440 --lang en --style plain
 
-Lecture : defenseurs en vert d'eau, attaquants en gris, balle blanche. Un defenseur que la camera ne voit pas a cet instant est un DISQUE ROUILLE : sa position est estimee,
-le disque est le rayon a 90 % de l'erreur probable (couche de fiabilite). Le mur noir est la hauteur de ligne (4 defenseurs de champ les plus bas), la bande rouille son incertitude.
-Les positions sont celles du fournisseur (SkillCorner, A-League 2024/25) ; aucune n'est inventee ; entre deux images (5 Hz) elles sont interpolees pour la fluidite.
+Reading: defenders in teal, attackers in grey, white ball. A defender the camera does not see at that instant is a RUST DISC: the position is estimated,
+the disc is the 90% radius of the probable error (reliability layer). The black wall is the line height (4 deepest outfield defenders), the rust band its uncertainty.
+The positions are the provider's (SkillCorner, A-League 2024/25); none is invented; between two frames (5 Hz) they are interpolated for smoothness.
 
-Styles : `linkedin` = carre 1200 x 1200, fond creme, titre, signature (polices DM Serif Display et Lato telechargees si possible, licence OFL ; sinon polices par defaut, avec un avertissement) ;
-`plain` = meme scene sans titre ni signature (pour la video du concours).
+Styles: `linkedin` = 1200 x 1200 square, cream background, title, signature (DM Serif Display and Lato fonts downloaded if possible, OFL licence; otherwise default fonts, with a warning);
+`plain` = same scene without title or signature (for the competition video).
 
-Aspect (`--look`) : `charte` (defaut) = pelouse aux teintes cremes de la charte ; `realiste` = pelouse verte, lignes blanches. Les couleurs de lecture de la charte (vert d'eau, gris, rouille) sont gardees en `charte` ; en `realiste`, les defenseurs sont bleus et l'anneau bleu clair, car le vert d'eau se confond avec la pelouse.
-Les joueurs sont des volumes (jambes, buste, tete) avec ombre au sol ; le ballon est une sphere a pentagones qui roule avec son deplacement (agrandi x2,5) ; un joueur non detecte est translucide. Les cages sont dessinees a la taille reglementaire (7,32 m x 2,44 m).
-La hauteur des joueurs est un gabarit unique (1,8 m) : le tracking ne donne que (x, y)."""
+Look (`--look`): `brand` (default) = pitch in the cream tones of the brand guide; `realistic` = green pitch, white lines. The reading colours of the brand guide (teal, grey, rust) are kept in `brand`; in `realistic`, defenders are blue and the ring light blue, because teal blends into the grass.
+Players are volumes (legs, torso, head) with a ground shadow; the ball is a sphere with pentagons that rolls with its movement (enlarged x2.5); an undetected player is translucent. The goals are drawn at regulation size (7.32 m x 2.44 m).
+Player height is a single template (1.8 m): the tracking only gives (x, y)."""
 import argparse
 import json
 import os
@@ -37,11 +37,6 @@ FONT_DIR = os.path.expanduser("~/.fonts_jl")
 _FILES = {"title": "dmserifdisplay/DMSerifDisplay-Regular.ttf", "body": "lato/Lato-Regular.ttf", "bold": "lato/Lato-Bold.ttf", "black": "lato/Lato-Black.ttf"}
 
 TXT = {
-    "fr": dict(title="La ligne haute que l’on mesure\nrepose sur des joueurs que l’on ne voit pas",
-               sub=("La ligne est la moyenne des 4 défenseurs les plus bas. Anneau vert : observé par la caméra ; disque rouille : position estimée, le disque est l’erreur probable à 90 %.{fact}"),
-               fact=" Les 10 défenseurs de champ ne sont tous observés que dans {a} % des moments (20 matchs d’A-League).",
-               obs="4 plus bas observés : {k} sur 4", unc="incertitude de la ligne : ± {s} m", line="ligne",
-               src="Source : SkillCorner Open Data, A-League 2024/25\n(tracking de diffusion). Code : github.com/Julie-Landrevie/highline"),
     "en": dict(title="The high line we measure rests on\nplayers the camera cannot see",
                sub=("The line is the mean of the 4 deepest defenders. Green ring: observed by the camera; rust disc: estimated position, the disc is the probable error at 90%.{fact}"),
                fact=" All 10 outfield defenders are observed in only {a}% of moments (20 A-League matches).",
@@ -51,31 +46,31 @@ TXT = {
 
 
 def _fonts():
-    """DM Serif Display + Lato (OFL, Google Fonts). Retourne (dict de FontProperties, avertissement ou None)."""
+    """DM Serif Display + Lato (OFL, Google Fonts). Returns (dict of FontProperties, warning or None)."""
     out, warn = {}, None
     for k, rel in _FILES.items():
         try:
             os.makedirs(FONT_DIR, exist_ok=True)
             path = os.path.join(FONT_DIR, os.path.basename(rel))
             if not os.path.exists(path):
-                if os.environ.get("HIGHLINE_DOWNLOAD_FONTS") != "1":      # aucun telechargement par defaut : polices locales ou polices du systeme
+                if os.environ.get("HIGHLINE_DOWNLOAD_FONTS") != "1":      # no download by default: local fonts or system fonts
                     raise FileNotFoundError(path)
-                urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/" + rel, path)   # option, polices libres (OFL) pour la mise en page des visuels
+                urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/" + rel, path)   # option, free fonts (OFL) for the layout of the visuals
             out[k] = fm.FontProperties(fname=path)
         except Exception:
             out[k] = fm.FontProperties(family="serif" if k == "title" else "sans-serif", weight="bold" if k in ("bold", "black") else "normal")
-            warn = "polices DM Serif Display / Lato absentes : polices par defaut utilisees (HIGHLINE_DOWNLOAD_FONTS=1 pour les telecharger)"
+            warn = "DM Serif Display / Lato fonts missing: default fonts used (HIGHLINE_DOWNLOAD_FONTS=1 to download them)"
     return out, warn
 
 
 def _interp(a, k):
-    """Interpolation lineaire d'une liste (None = manquant) a k fois la frequence."""
+    """Linear interpolation of a list (None = missing) at k times the frequency."""
     a = np.array([np.nan if v is None else v for v in a], float)
     n = len(a)
     xs = np.linspace(0, n - 1, (n - 1) * k + 1)
     out = np.interp(xs, np.arange(n), a)
     miss = np.isnan(a)
-    if miss.any():                                       # un point manquant reste manquant autour de lui
+    if miss.any():                                       # a missing point stays missing around it
         near = np.interp(xs, np.arange(n), miss.astype(float)) > 0
         out[near] = np.nan
     return out
@@ -87,18 +82,18 @@ def _disc(cx, cy, r, z=0.02, n=40):
 
 
 def _near(a, k, dtype=float):
-    """Valeur de l'image la plus proche (pas d'interpolation : un joueur est observe ou non)."""
+    """Value of the nearest frame (no interpolation: a player is observed or not)."""
     n = len(a)
     idx = np.rint(np.linspace(0, n - 1, (n - 1) * k + 1)).astype(int)
     return np.array([np.nan if a[i] is None else a[i] for i in idx], dtype=dtype)
 
 
 def prepare(m, k=3):
-    """Series interpolees (k fois plus d'images) pour chaque joueur, la balle, la ligne et son incertitude.
+    """Interpolated series (k times more frames) for each player, the ball, the line and its uncertainty.
 
-    Repere d'affichage : x' = L - x et y' = - y (demi-tour du terrain). Le but defendu par l'equipe verte (x = 0 dans les donnees) est donc au FOND de l'image, la camera est
-    derriere les attaquants. Les 4 plus bas (les plus proches de leur but, rang calcule sur le repere d'origine a chaque image) sont marques : ce sont eux, et eux seuls, qui
-    portent un anneau (observe) ou un disque d'incertitude (estime)."""
+    Display frame: x' = L - x and y' = - y (half-turn of the pitch). The goal defended by the green team (x = 0 in the data) is therefore at the BACK of the image, the camera is
+    behind the attackers. The 4 deepest (closest to their goal, rank computed in the original frame at each image) are marked: they, and only they,
+    carry a ring (observed) or an uncertainty disc (estimated)."""
     L = float(m["meta"]["pitch"][0])
     P = []
     for p in m["players"]:
@@ -120,26 +115,26 @@ def prepare(m, k=3):
     bx = L - _interp(m["ball"]["x"], k)
     by_ = -_interp(m["ball"]["y"], k)
     step = np.hypot(np.diff(bx, prepend=bx[0]), np.diff(by_, prepend=by_[0]))
-    bpath = np.cumsum(np.nan_to_num(step))                                      # chemin parcouru par le ballon (pour le faire rouler)
+    bpath = np.cumsum(np.nan_to_num(step))                                      # path travelled by the ball (to make it roll)
     xs = np.concatenate([q["x"][np.isfinite(q["x"])] for q in P if not q["gk"]] + [bx[np.isfinite(bx)]])
-    xlo = float(max(0.0, np.floor(xs.min()) - 8.0)) if len(xs) else 22.0          # cadrage : on garde 8 m derriere le joueur ou le ballon le plus proche de la camera
+    xlo = float(max(0.0, np.floor(xs.min()) - 8.0)) if len(xs) else 22.0          # framing: keep 8 m behind the player or ball closest to the camera
     return dict(players=P, bx=bx, by=-_interp(m["ball"]["y"], k), line=L - _interp(m["line"], k), sd=_interp(m["sd"], k), n=n, fps=m["meta"]["fps"] * k, L=L, xlo=xlo, bpath=bpath)
 
 
 LOOKS = {
-    "charte": dict(rust="#cc4a12", grass=("#efe8d8", "#e9e0cc"), surround="#e4dccd", line="#c9c0b1", goal="#57534e", net="#8a8580", att="#8a8580", dfd="#0d8f84", ring="#0d8f84", ball="#fdfcf8", shadow=0.20, bg=C["bg"], tx1=C["ink"], tx2=C["rust"], gk="#0a5c55"),
-    "realiste": dict(rust="#f2682a", grass=("#5c8a53", "#548049"), surround="#476d40", line="#f3f0e6", goal="#f3f0e6", net="#e6e2d6", att="#e6e2d8", dfd="#2f6fdc", ring="#9fd0ff", ball="#ffffff", shadow=0.30, bg="#17211e", tx1="#f3f0e6", tx2="#f2682a", gk="#f2c230"),
+    "brand": dict(rust="#cc4a12", grass=("#efe8d8", "#e9e0cc"), surround="#e4dccd", line="#c9c0b1", goal="#57534e", net="#8a8580", att="#8a8580", dfd="#0d8f84", ring="#0d8f84", ball="#fdfcf8", shadow=0.20, bg=C["bg"], tx1=C["ink"], tx2=C["rust"], gk="#0a5c55"),
+    "realistic": dict(rust="#f2682a", grass=("#5c8a53", "#548049"), surround="#476d40", line="#f3f0e6", goal="#f3f0e6", net="#e6e2d6", att="#e6e2d8", dfd="#2f6fdc", ring="#9fd0ff", ball="#ffffff", shadow=0.30, bg="#17211e", tx1="#f3f0e6", tx2="#f2682a", gk="#f2c230"),
 }
 _LIGHT = np.array([-0.45, -0.35, 0.82])
 _LIGHT = _LIGHT / np.linalg.norm(_LIGHT)
-SCALE = 1.25                                               # gabarit agrandi de 25 % pour rester lisible a cette distance
-# Angles de camera : "haut" (vue d'ensemble, comme avant), "diffusion" (bas et large, proche d'une camera de retransmission), "coin" (oblique, depuis un cote).
+SCALE = 1.25                                               # template enlarged by 25% to stay readable at this distance
+# Camera angles: "top" (overview, as before), "broadcast" (low and wide, close to a broadcast camera), "corner" (oblique, from one side).
 VIEWS = {
-    "haut": dict(elev=28.0, azim=(165.0, 195.0), focal=0.45, zmul=1.0),
-    "diffusion": dict(elev=13.0, azim=(172.0, 188.0), focal=0.60, zmul=1.5),
-    "coin": dict(elev=17.0, azim=(130.0, 148.0), focal=0.50, zmul=0.9),
+    "top": dict(elev=28.0, azim=(165.0, 195.0), focal=0.45, zmul=1.0),
+    "broadcast": dict(elev=13.0, azim=(172.0, 188.0), focal=0.60, zmul=1.5),
+    "corner": dict(elev=17.0, azim=(130.0, 148.0), focal=0.50, zmul=0.9),
 }
-HEIGHT = dict(legs=0.88 * SCALE, torso=1.52 * SCALE, head=1.69 * SCALE)   # gabarit unique : le tracking ne donne que (x, y)
+HEIGHT = dict(legs=0.88 * SCALE, torso=1.52 * SCALE, head=1.69 * SCALE)   # single template: the tracking only gives (x, y)
 
 
 def _shade(rgb, normal, alpha=1.0, amb=0.60, gain=0.55):
@@ -180,18 +175,18 @@ def _sphere(x, y, z, r, rgb, alpha, nlat=4, nlon=8):
 
 
 def _body(x, y, rgb, alpha):
-    """Joueur = jambes + buste (troncs de cone) + tete : un seul objet pour garder l'ordre de dessin."""
+    """Player = legs + torso (truncated cones) + head: a single object to keep the drawing order."""
     legs, cl = _frustum(x, y, 0.0, HEIGHT["legs"], 0.17 * SCALE, 0.21 * SCALE, _mix(rgb, (0, 0, 0), 0.25), alpha)
     torso, ct = _frustum(x, y, HEIGHT["legs"], HEIGHT["torso"], 0.27 * SCALE, 0.24 * SCALE, rgb, alpha)
     head, ch = _sphere(x, y, HEIGHT["head"], 0.14 * SCALE, _mix(rgb, (1, 1, 1), 0.45), alpha)
     return legs + torso + head, cl + ct + ch
 
 
-BALL_R = 0.11 * 2.5                                           # rayon reglementaire (0,11 m) x 2,5 pour rester lisible
+BALL_R = 0.11 * 2.5                                           # regulation radius (0.11 m) x 2.5 to stay readable
 _PHI = (1 + 5 ** 0.5) / 2
 _ICO = np.array([(0, s1, s2 * _PHI) for s1 in (-1, 1) for s2 in (-1, 1)] + [(s1, s2 * _PHI, 0) for s1 in (-1, 1) for s2 in (-1, 1)]
                 + [(s2 * _PHI, 0, s1) for s1 in (-1, 1) for s2 in (-1, 1)], float)
-_ICO /= np.linalg.norm(_ICO, axis=1)[:, None]                  # 12 directions : les 12 pentagones noirs d'un ballon
+_ICO /= np.linalg.norm(_ICO, axis=1)[:, None]                  # 12 directions: the 12 black pentagons of a ball
 
 
 def _rot(axis, ang):
@@ -205,7 +200,7 @@ def _rot(axis, ang):
 
 
 def _ball(cx, cy, r, R, white, dark, nlat=8, nlon=14):
-    """Ballon : sphere eclairee, pentagones sombres ; R = rotation (le ballon roule : le motif tourne avec le chemin parcouru)."""
+    """Ball: lit sphere, dark pentagons; R = rotation (the ball rolls: the pattern turns with the distance travelled)."""
     lat, lon = np.linspace(-np.pi / 2, np.pi / 2, nlat + 1), np.linspace(0, 2 * np.pi, nlon + 1)
     polys, cols = [], []
     for i in range(nlat):
@@ -225,11 +220,11 @@ def _ellipse(cx, cy, rx, ry, z=0.012, n=24):
     return np.column_stack([cx + rx * np.cos(t), cy + ry * np.sin(t), np.full(n, z)])
 
 
-def _pitch(ax, xmin, xmax, L=105.0, W=68.0, look="charte"):
+def _pitch(ax, xmin, xmax, L=105.0, W=68.0, look="brand"):
     cfg_ = LOOKS[look]
     hw = W / 2
     ax.add_collection3d(Poly3DCollection([[[xmin, -hw - 3, -0.02], [xmax, -hw - 3, -0.02], [xmax, hw + 3, -0.02], [xmin, hw + 3, -0.02]]], facecolor=cfg_["surround"], edgecolor="none", zorder=0))
-    nstr, step = 18, L / 18                                  # bandes de tonte
+    nstr, step = 18, L / 18                                  # mowing stripes
     stripes, cols = [], []
     for k in range(nstr):
         a, b = L - (k + 1) * step, L - k * step
@@ -249,11 +244,11 @@ def _pitch(ax, xmin, xmax, L=105.0, W=68.0, look="charte"):
     for d, w in ((16.5, 20.16), (5.5, 9.16)):
         ax.plot([L - d, L - d, L], [-w, w, w], [0, 0, 0], **kw)
         ax.plot([L, L - d], [-w, -w], [0, 0], **kw)
-    ax.plot([L - 11], [0], [0], marker="o", ms=3, color=cfg_["line"], zorder=1)          # point de penalty
+    ax.plot([L - 11], [0], [0], marker="o", ms=3, color=cfg_["line"], zorder=1)          # penalty spot
     a = np.arccos(5.5 / 9.15)
-    ta = np.linspace(np.pi - a, np.pi + a, 30)                                              # arc de la surface
+    ta = np.linspace(np.pi - a, np.pi + a, 30)                                              # arc of the box
     ax.plot(L - 11 + 9.15 * np.cos(ta), 9.15 * np.sin(ta), np.zeros(30), **kw)
-    # cage reglementaire : 7,32 m x 2,44 m, filet de 2 m de profondeur
+    # regulation goal: 7.32 m x 2.44 m, 2 m deep net
     g, h, dp = 3.66, 2.44, 2.0
     posts = [[(L, -g, 0), (L, -g, h)], [(L, g, 0), (L, g, h)], [(L, -g, h), (L, g, h)]]
     ax.add_collection3d(Line3DCollection(posts, colors=cfg_["goal"], linewidths=2.6, zorder=1.6))
@@ -271,14 +266,14 @@ def _pitch(ax, xmin, xmax, L=105.0, W=68.0, look="charte"):
     ax.add_collection3d(Line3DCollection(net, colors=cfg_["net"], linewidths=0.5, alpha=0.55, zorder=1.4))
 
 
-def draw(ax, fig, S, i, T, readout, xlim=(None, None), zoom=1.3, look="charte", view="haut", gk_disc=False):
+def draw(ax, fig, S, i, T, readout, xlim=(None, None), zoom=1.3, look="brand", view="top", gk_disc=False):
     cfg_ = LOOKS[look]
     V = VIEWS[view]
     elev, azim = V["elev"], V["azim"]
     zoom = zoom * V["zmul"]
     xlim = (xlim[0] if xlim[0] is not None else S["xlo"], xlim[1] if xlim[1] is not None else S["L"] + 3.5)
     ax.cla()
-    ax.computed_zorder = False                      # l'ordre de dessin est explicite (sol, lignes, disques, mur, joueurs, balle)
+    ax.computed_zorder = False                      # the drawing order is explicit (ground, lines, discs, wall, players, ball)
     ax.set_axis_off()
     ax.patch.set_alpha(0)
     ax.set_xlim(*xlim)
@@ -287,13 +282,13 @@ def draw(ax, fig, S, i, T, readout, xlim=(None, None), zoom=1.3, look="charte", 
     ax.set_box_aspect((xlim[1] - xlim[0], 76, 14), zoom=zoom)
     ax.view_init(elev=elev, azim=azim[0] + (azim[1] - azim[0]) * i / max(1, S["n"] - 1))
     _pitch(ax, xlim[0], xlim[1], L=S["L"], look=look)
-    # incertitude de la ligne puis mur de la ligne
+    # uncertainty of the line, then the wall of the line
     L, sd = S["line"][i], S["sd"][i]
     if np.isfinite(L):
         s = sd if np.isfinite(sd) else 0.0
         ax.add_collection3d(Poly3DCollection([[[L - s, -34, 0.03], [L + s, -34, 0.03], [L + s, 34, 0.03], [L - s, 34, 0.03]]], facecolor=cfg_["rust"], edgecolor="none", alpha=0.34, zorder=2))
         ax.add_collection3d(Poly3DCollection([[[L, -34, 0], [L, 34, 0], [L, 34, 3.2], [L, -34, 3.2]]], facecolor=C["ink"], edgecolor=C["ink"], alpha=0.10, linewidth=1.0, zorder=4))
-    # joueurs (du fond vers l'avant)
+    # players (from the back to the front)
     for p in sorted(S["players"], key=lambda q: -q["x"][i] if np.isfinite(q["x"][i]) else 0):
         x, y = p["x"][i], p["y"][i]
         if not (np.isfinite(x) and np.isfinite(y)) or x < xlim[0]:
@@ -301,16 +296,16 @@ def draw(ax, fig, S, i, T, readout, xlim=(None, None), zoom=1.3, look="charte", 
         rgb = to_rgb(cfg_["gk"] if p["gk"] else (cfg_["att"] if p["side"] == "a" else cfg_["dfd"]))
         seen = bool(p["det"][i])
         deep = bool(p["deep4"][i])
-        if (deep or (p["gk"] and gk_disc)) and not seen and np.isfinite(p["r"][i]):          # le gardien n'entre pas dans la ligne : pas de disque par defaut
+        if (deep or (p["gk"] and gk_disc)) and not seen and np.isfinite(p["r"][i]):          # the goalkeeper is not part of the line: no disc by default
             rr, ru = to_rgb(cfg_["rust"]), max(p["r"][i], 0.4)
             if deep:
                 ax.add_collection3d(Poly3DCollection([_disc(x, y, ru)], facecolor=cfg_["rust"], edgecolor=cfg_["rust"], alpha=0.30, linewidth=1.4, linestyle="--", zorder=3))
-            else:                                                         # gardien : contour seul, pour que son grand disque ne domine pas la scene
+            else:                                                         # goalkeeper: outline only, so that the large disc does not dominate the scene
                 ax.add_collection3d(Poly3DCollection([_disc(x, y, ru)], facecolors=[rr + (0.05,)], edgecolors=[rr + (0.75,)], linewidth=1.4, linestyle="--", zorder=3))
         if deep and seen:
             ring = _disc(x, y, 1.5, z=0.04)
             ax.plot(ring[:, 0], ring[:, 1], ring[:, 2], color=cfg_["ring"], lw=2.4, alpha=0.95, zorder=3)
-        al = 1.0 if seen else 0.42                                   # non detecte : translucide (position estimee)
+        al = 1.0 if seen else 0.42                                   # not detected: translucent (estimated position)
         ax.add_collection3d(Poly3DCollection([_ellipse(x + 0.45, y + 0.30, 0.62, 0.36)], facecolor="black", edgecolor="none", alpha=cfg_["shadow"] * (1.0 if seen else 0.5), zorder=3.5))
         polys, cols = _body(x, y, rgb, al)
         ax.add_collection3d(Poly3DCollection(polys, facecolors=cols, edgecolors=cols, linewidths=0.25, zorder=5))
@@ -326,7 +321,7 @@ def draw(ax, fig, S, i, T, readout, xlim=(None, None), zoom=1.3, look="charte", 
         ax.add_collection3d(Poly3DCollection(polys, facecolors=cols, edgecolors=cols, linewidths=0.2, zorder=7))
     obs4 = _observed_of_deepest(S, i)
     readout[0].set_text(T["obs"].format(k=obs4) if obs4 is not None else "")
-    readout[1].set_text(T["unc"].format(s=(f"{sd:.1f}".replace(".", ",") if T is TXT["fr"] else f"{sd:.1f}")) if np.isfinite(sd) else "")
+    readout[1].set_text(T["unc"].format(s=f"{sd:.1f}") if np.isfinite(sd) else "")
 
 
 def _observed_of_deepest(S, i):
@@ -334,8 +329,8 @@ def _observed_of_deepest(S, i):
     return sum(d) if len(d) == 4 else None
 
 
-def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=True, mp4=True, size=1200, still_at=0.5, look="charte", fmt="square", view="haut", gk_disc=False):
-    """Ecrit out_base.png (image fixe), .gif et .mp4 (si ffmpeg est disponible). Retourne la liste des fichiers."""
+def render(m, out_base, lang="en", style="linkedin", k=3, fact_all10=None, gif=True, mp4=True, size=1200, still_at=0.5, look="brand", fmt="square", view="top", gk_disc=False):
+    """Writes out_base.png (still image), .gif and .mp4 (if ffmpeg is available). Returns the list of files."""
     S = prepare(m, k)
     T = TXT[lang]
     linkedin = style == "linkedin"
@@ -343,17 +338,17 @@ def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=T
     if warn:
         print("ATTENTION :", warn)
     dpi = 120
-    video = (fmt == "video") and not linkedin                  # 16:9 (1920 x 1080) pour la video du concours
+    video = (fmt == "video") and not linkedin                  # 16:9 (1920 x 1080) for the competition video
     fig = plt.figure(figsize=((size * 1.6 if video else size) / dpi, (size * 0.9 if video else size) / dpi), dpi=dpi)
     cfg = LOOKS[look]
     bgc = C["bg"] if linkedin else cfg["bg"]
     tx1 = C["ink"] if linkedin else cfg["tx1"]
     tx2 = C["rust"] if linkedin else cfg["tx2"]
     fig.patch.set_facecolor(bgc)
-    # matplotlib impose un cadre 3D CARRE et coupe ce qui depasse : on donne donc au cadre un carre aussi large que l'image
-    # (il deborde de la figure en hauteur), sinon le terrain est tronque a gauche et a droite.
-    side = 1.6 / 0.9 if video else 1.0                         # cote du carre, en hauteurs de figure
-    cy = 0.48 if linkedin else (0.60 if video else 0.56)        # centre vertical du terrain dans l'image
+    # matplotlib imposes a SQUARE 3D frame and cuts what overflows: so the frame is given a square as wide as the image
+    # (it overflows the figure in height), otherwise the pitch is truncated on the left and right.
+    side = 1.6 / 0.9 if video else 1.0                         # side of the square, in figure heights
+    cy = 0.48 if linkedin else (0.60 if video else 0.56)        # vertical centre of the pitch in the image
     ax = fig.add_axes([0.0, cy - side / 2, 1.0, side], projection="3d")
     zoom = 1.15 if linkedin else (1.0 if video else 1.25)
     ax.set_proj_type("persp", focal_length=VIEWS[view]["focal"])
@@ -379,7 +374,7 @@ def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=T
     out.append(f"{out_base}.png")
     can_mp4 = mp4 and animation.writers.is_available("ffmpeg")
     if mp4 and not can_mp4:
-        print("ffmpeg absent : MP4 non produit (GIF seulement). Installer ffmpeg pour le MP4.")
+        print("ffmpeg missing: MP4 not produced (GIF only). Install ffmpeg for the MP4.")
     if can_mp4 or gif:
         anim = animation.FuncAnimation(fig, lambda i: draw(ax, fig, S, i, T, (r1, r2), zoom=zoom, look=look, view=view, gk_disc=gk_disc), frames=S["n"], interval=1000 / S["fps"])
         if can_mp4:
@@ -394,20 +389,20 @@ def render(m, out_base, lang="fr", style="linkedin", k=3, fact_all10=None, gif=T
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", default="out/moment3d", help="prefixe des fichiers produits")
-    ap.add_argument("--lang", choices=["fr", "en"], default="fr")
+    ap.add_argument("--out", default="out/moment3d", help="prefix of the files produced")
+    ap.add_argument("--lang", choices=["en"], default="en")
     ap.add_argument("--style", choices=["linkedin", "plain"], default="linkedin")
-    ap.add_argument("--look", choices=["charte", "realiste"], default="charte", help="aspect de la scene : pelouse creme (charte) ou verte (realiste)")
-    ap.add_argument("--view", choices=sorted(VIEWS), default="haut", help="angle de camera : haut (vue d'ensemble), diffusion (bas, proche d'une retransmission), coin (oblique)")
-    ap.add_argument("--gk-disc", action="store_true", help="dessiner le disque d'incertitude du gardien non detecte (masque par defaut : il n'entre pas dans la ligne)")
+    ap.add_argument("--look", choices=["brand", "realistic"], default="brand", help="scene look: cream pitch (brand) or green (realistic)")
+    ap.add_argument("--view", choices=sorted(VIEWS), default="top", help="camera angle: top (overview), broadcast (low, close to a broadcast camera), corner (oblique)")
+    ap.add_argument("--gk-disc", action="store_true", help="draw the uncertainty disc of the undetected goalkeeper (hidden by default: the goalkeeper is not part of the line)")
     ap.add_argument("--format", choices=["square", "video"], default="square", help="video = 1920 x 1080 (style plain seulement)")
-    ap.add_argument("--moment-json", help="moment deja extrait (out/moment.json) ; sinon il est choisi dans les donnees")
+    ap.add_argument("--moment-json", help="moment already extracted (out/moment.json); otherwise it is chosen from the data")
     ap.add_argument("--match", type=int)
     ap.add_argument("--team", type=int)
     ap.add_argument("--frame", type=int)
     ap.add_argument("--data-dir", default="./data")
     ap.add_argument("--cache-dir", default="./cache")
-    ap.add_argument("--fact-all10", type=float, help="part des moments avec les 10 joueurs observes (0 a 1), ecrite dans le sous-titre")
+    ap.add_argument("--fact-all10", type=float, help="share of moments with the 10 players observed (0 to 1), written in the subtitle")
     ap.add_argument("--no-gif", action="store_true")
     ap.add_argument("--no-mp4", action="store_true")
     a = ap.parse_args(argv)
@@ -423,7 +418,7 @@ def main(argv=None):
             df = fr.build(cfg.ALL_MATCHES if not os.environ.get("HIGHLINE_FAST") else cfg.FAST_MATCHES, cache=Path(a.cache_dir) / f"frames_{dat.goal_reference()}.csv")
             sel = moment.select(df)
             if sel is None:
-                raise SystemExit("aucun moment ne repond aux criteres ; precisez --match --team --frame")
+                raise SystemExit("no moment meets the criteria; specify --match --team --frame")
         m = moment.extract(*sel)
     for f in render(m, a.out, a.lang, a.style, fact_all10=a.fact_all10, gif=not a.no_gif, mp4=not a.no_mp4, look=a.look, fmt=a.format, view=a.view, gk_disc=a.gk_disc):
         print("ecrit :", f)

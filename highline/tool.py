@@ -1,4 +1,4 @@
-"""Outil de decision : UNE page HTML autonome (aucun serveur), generee a l'execution a partir des resultats calcules. Aucune donnee brute n'est incluse."""
+"""Decision tool: ONE self-contained HTML page (no server), generated at run time from the computed results. No raw data is included."""
 import json
 
 import numpy as np
@@ -6,7 +6,7 @@ import numpy as np
 from . import decision as dec
 
 TEMPLATE = r"""<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>highline</title>
 <style>
 :root{--bg:#f7f7f4;--fg:#1d2330;--mut:#5d6677;--card:#fff;--line:#d9dce3;--ok:#1b7f5c;--ko:#b3402f;--mid:#8a6d1c;--acc:#2a5bd7}
@@ -20,20 +20,19 @@ select,input[type=range]{width:100%;font:inherit;margin-top:4px}select{padding:6
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.kpi div{border:1px solid var(--line);border-radius:10px;padding:10px}
 .kpi b{display:block;font-size:1.3rem}.kpi span{color:var(--mut);font-size:.8rem}
 .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;border:1px solid var(--line)}
-.paie{color:var(--ok)}.coute{color:var(--ko)}.nt{color:var(--mid)}
+.pays{color:var(--ok)}.costs{color:var(--ko)}.nt{color:var(--mid)}
 table{border-collapse:collapse;width:100%;font-size:.88rem}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
-#lang{position:absolute;top:12px;right:16px;display:flex;gap:4px}#lang button{font:inherit;font-size:.8rem;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}#lang button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+
 small,.note{color:var(--mut);font-size:.82rem}svg{width:100%;height:64px}
 #mv{width:100%;height:auto;aspect-ratio:16/10;border-radius:10px;background:var(--bg);touch-action:none;cursor:grab}.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}.ctl button{font:inherit;font-size:.85rem;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}.ctl input[type=range]{width:200px;margin:0}
 .mvr{font-size:.95rem;margin-top:6px}.mvr b{color:var(--ko)}
 </style></head><body><main>
-<div id="lang"><button id="b_fr" aria-pressed="true">FR</button><button id="b_en" aria-pressed="false">EN</button></div>
 <div id="fast" class="card" style="display:none;border-color:var(--ko)"></div>
 <h1 id="h1"></h1>
 <p class="sub" id="sub"></p>
 <div class="card"><h2 style="margin-top:0" id="t1"></h2>
 <div class="grid">
-<div><label><span id="l_porteur"></span><select id="s_porteur"></select></label></div>
+<div><label><span id="l_carrier"></span><select id="s_carrier"></select></label></div>
 <div><label><span id="l_zone"></span><select id="s_zone"></select></label></div>
 <div><label><span id="l_score"></span><select id="s_score"></select></label></div>
 <div><label><span id="l_minute"></span><select id="s_minute"></select></label></div>
@@ -50,42 +49,18 @@ small,.note{color:var(--mut);font-size:.82rem}svg{width:100%;height:64px}
 <script>
 const DATA = __DATA__;
 const $ = id => document.getElementById(id);
-let LANG = (()=>{try{const s=localStorage.getItem("hl_lang");if(s)return s}catch(e){}return (navigator.language||"fr").toLowerCase().startsWith("fr")?"fr":"en"})();
+const LANG = "en";
 const I = {
-fr:{h1:"La ligne haute est un pari sur le porteur",sub:"Elle rapporte s'il est pressé, elle coûte s'il est libre. Association observée sur 20 matchs de l'A-League 2024/25 (tracking SkillCorner) ; chaque chiffre porte son intervalle et son niveau de preuve.",
- fast:"<b>Mode rapide (4 matchs)</b> : test de bon fonctionnement, résultats non représentatifs. Lancer <code>python reproduce.py --mode full</code>.",
- t1:"1. Décrire la situation",t2:"2. Après une perte : contre-presser ou se replier ?",t3:"3. Le coût en course de repli",t4:"4. Peut-on croire les positions ?",t5:"5. Body Pose (exploratoire)",t6:"6. Un moment réel : ce que la caméra voit et ce qu’elle ne voit pas",
- mv_sub:"La ligne est la moyenne des 4 défenseurs de champ les plus bas (le mur ; la bande est son incertitude). Anneau vert : l’un des 4, observé par la caméra ; disque rouille : l’un des 4, position estimée (le disque est l’erreur probable à 90 %). Le but défendu est au fond. Glisser pour tourner la vue.",
- mv_play:"Lecture",mv_pause:"Pause",mv_rs:"Retour au début",mv_leg:"Gris : équipe qui attaque · vert d’eau : équipe qui défend · noir : balle · tête pleine : joueur détecté par la caméra · tête creuse et estompée : position estimée (non observée).",mv_time:(a,b)=>"temps <b>"+a+" / "+b+" s</b>",mv_unc:"disques d’incertitude",mv_obs:k=>"4 plus bas observés : <b>"+k+" sur 4</b>",mv_ls:s=>"incertitude de la ligne : <b>± "+s+" m</b>",
- mv_none:"Cette version ne contient pas de positions de joueurs : le dépôt est livré sans données du fournisseur, comme l’exige le concours. Le moment réel se calcule à l’exécution du code : <code>python reproduce.py</code>, puis ouvrir <code>out/outil_decision.html</code> ; image et animation 3D : <code>python -m highline.render3d --out out/moment3d</code>.",mv_note:"Moment choisi de façon déterministe pour illustrer (ligne plus haute que d’habitude, porteur libre, plusieurs défenseurs non observés) : il illustre, il ne prouve rien.",
- l_porteur:"Porteur",l_zone:"Zone de balle",l_score:"Score de l'équipe qui défend",l_minute:"Moment du match (min)",l_w:"Poids d'un tir concédé (en tirs créés)",
- limits:"Limites : association et non causalité ; 20 matchs (3 à 4 par équipe) ; hauteur de ligne = moyenne des 4 défenseurs de champ les plus bas ; positions extrapolées modélisées ; un tir concédé peut valoir plus ou moins qu'un tir créé (d'où le curseur). Prototype non validé auprès d'un staff.",
- names:{porteur:{tous:"tous",libre:"libre",presse:"pressé"},zone:{tous:"toutes",milieu:"milieu (35-70 m)",adversaire:"chez l'adversaire"},score:{tous:"tous",derriere:"menée",egalite:"égalité",devant:"elle mène"},minute:{tous:"tous","0-30":"0-30","30-60":"30-60","60+":"60+"}},
- dimn:{porteur:"porteur",zone:"zone",score:"score",minute:"minute",ensemble:"ensemble","zone de recuperation":"zone de récupération","score de A":"score de l'équipe",moment:"moment","hauteur de ligne de A":"hauteur de ligne"},
- few:m=>"Cette combinaison compte moins de "+m+" moments : choisissez moins de filtres.",
- up:"monter paie",down:"monter coûte",open:"pas tranchable",
- pe:"établi (la différence entre situations est confirmée)",ps:"tendance (à confirmer)",pn:"non établi",proof:"preuve",
- k_n:"moments observés",k_cost:"coût : tirs concédés",k_gain:"gain : tirs créés",k_net:"bilan à poids",k_w:"poids à partir duquel rester bas est préférable",
- unit:(sd)=>"Points de probabilité de tir en 15 s par écart-type de hauteur de ligne (≈ "+sd+" m). Bilan = gain − poids × coût.",
- nc:"Non calculé.",
- lev1:(a,b,c,same)=>"<p>Le contre-pressing sert à <b>reprendre</b> la balle ; le repli <b>limite les dégâts</b> si on ne la reprend pas. Par joueur déplacé de « derrière la balle » à « près de la balle », l'entrée adverse dans la surface change de ×"+a+" ["+b+" ; "+c+"] : "+(same?"les deux usages ne se distinguent pas":"un usage domine")+".</p>",
- lev_h:["Situation","D = ln OR(contre-pressing) − ln OR(repli)","Lecture"],lev_p:{pressing:"contre-pressing mieux",repli:"repli mieux",none:"indistinct"},
- lev_n:"D < 0 : le contre-pressing réduit plus l'entrée dans la surface. Calculé par écart-type ; la lecture par joueur ci-dessus est la plus parlante.",
- phys:(sd,e,lo,hi,m)=>"<p>Après une perte, une ligne plus haute d'un écart-type (≈ "+sd+" m) ajoute <b>"+e+" points</b> de temps passé en course rapide (&gt; 5,5 m/s) aux 4 défenseurs les plus bas, dans les 8 s ["+lo+" ; "+hi+"] (moyenne "+m+" %). Coût d'effort local, pas une charge de match.</p>",
- rel:(a,b,m,p)=>"<p>Dans seulement <b>"+a+" %</b> des moments, les 10 joueurs de champ sont observés ; les 4 défenseurs les plus bas le sont tous dans <b>"+b+" %</b>. L'incertitude médiane de la hauteur de ligne est de <b>"+m+" m</b> (p90 : "+p+" m).</p><p class='note'>Les positions extrapolées sont simulées (100 tirages) à partir de l'erreur typique selon la durée du trou ; le tableau ci-dessus s'appuie sur les positions du fournisseur.</p>",
- pose0:"<p>Hypothèses enregistrées avant toute donnée supplémentaire : <b>H1</b> plus de joueurs proches de la balle tournés vers leur but, plus de tirs adverses ; <b>H2</b> plus d'adversaires proches face à l'avant, plus de tirs adverses.</p>",
- pose_h:["Variable","Effet sur le tir adverse (points)","Écart minimal détectable"],pose_v:{turn:"proches tournés vers leur but",fwd:"adversaires face à l'avant"},
- pose_n:(n,s)=>"<p class='note'>"+n+" moments, "+s+" tirs adverses, 2 matchs : aucune conclusion possible, signal exploratoire.</p>",pose_no:"<p class='note'>Non évalué dans cette exécution (installer l'extra pose).</p>"},
 en:{h1:"The high line is a bet on the ball carrier",sub:"It pays if he is pressed, it costs if he is free. Association observed over 20 A-League 2024/25 matches (SkillCorner tracking); every figure carries its interval and its level of evidence.",
  fast:"<b>Fast mode (4 matches)</b>: smoke test only, results not representative. Run <code>python reproduce.py --mode full</code>.",
  t1:"1. Describe the situation",t2:"2. After a loss: counter-press or recover?",t3:"3. The running cost of recovering",t4:"4. Can we trust the positions?",t5:"5. Body Pose (exploratory)",t6:"6. A real moment: what the camera sees and what it does not",
  mv_sub:"The line is the mean of the 4 deepest outfield defenders (the wall; the band is its uncertainty). Green ring: one of the 4, observed by the camera; rust disc: one of the 4, estimated position (the disc is the probable error at 90%). The defended goal is at the far end. Drag to rotate the view.",
  mv_play:"Play",mv_pause:"Pause",mv_rs:"Back to start",mv_leg:"Grey: attacking team · teal: defending team · black: ball · filled head: player detected by the camera · hollow, faded head: estimated (unobserved) position.",mv_time:(a,b)=>"time <b>"+a+" / "+b+" s</b>",mv_unc:"uncertainty discs",mv_obs:k=>"4 deepest observed: <b>"+k+" of 4</b>",mv_ls:s=>"line uncertainty: <b>± "+s+" m</b>",
  mv_none:"This version contains no player positions: the repository ships without provider data, as the competition requires. The real moment is computed when the code runs: <code>python reproduce.py</code>, then open <code>out/outil_decision.html</code>; 3D image and animation: <code>python -m highline.render3d --out out/moment3d</code>.",mv_note:"Moment picked deterministically to illustrate (line higher than usual, free carrier, several unobserved defenders): it illustrates, it proves nothing.",
- l_porteur:"Ball carrier",l_zone:"Ball zone",l_score:"Defending team's score",l_minute:"Match time (min)",l_w:"Weight of a conceded shot (in created shots)",
+ l_carrier:"Ball carrier",l_zone:"Ball zone",l_score:"Defending team's score",l_minute:"Match time (min)",l_w:"Weight of a conceded shot (in created shots)",
  limits:"Limits: association, not causation; 20 matches (3 to 4 per team); line height = mean of the 4 deepest outfield defenders; extrapolated positions are modelled; a conceded shot may be worth more or less than a created one (hence the slider). Prototype not validated with a coaching staff.",
- names:{porteur:{tous:"all",libre:"free",presse:"pressed"},zone:{tous:"all",milieu:"midfield (35-70 m)",adversaire:"opponent half"},score:{tous:"all",derriere:"trailing",egalite:"level",devant:"leading"},minute:{tous:"all","0-30":"0-30","30-60":"30-60","60+":"60+"}},
- dimn:{porteur:"carrier",zone:"zone",score:"score",minute:"minute",ensemble:"overall","zone de recuperation":"recovery zone","score de A":"team score",moment:"time","hauteur de ligne de A":"line height"},
+ names:{carrier:{all:"all",free:"free",pressed:"pressed"},zone:{all:"all",midfield:"midfield (35-70 m)",opponent:"opponent half"},score:{all:"all",trailing:"trailing",level:"level",leading:"leading"},minute:{all:"all","0-30":"0-30","30-60":"30-60","60+":"60+"}},
+ dimn:{carrier:"carrier",zone:"zone",score:"score",minute:"minute",overall:"overall","recovery zone":"recovery zone","team score":"team score",moment:"time","line height":"line height"},
  few:m=>"This combination has fewer than "+m+" moments: use fewer filters.",
  up:"going up pays",down:"going up costs",open:"cannot tell",
  pe:"established (the difference between situations is confirmed)",ps:"tendency (to be confirmed)",pn:"not established",proof:"evidence",
@@ -93,7 +68,7 @@ en:{h1:"The high line is a bet on the ball carrier",sub:"It pays if he is presse
  unit:(sd)=>"Shot-probability points within 15 s per SD of line height (≈ "+sd+" m). Net = gain − weight × cost.",
  nc:"Not computed.",
  lev1:(a,b,c,same)=>"<p>Counter-pressing is for <b>winning the ball back</b>; recovering <b>limits the damage</b> if you don't. For each player moved from “behind the ball” to “near the ball”, the opponent's box-entry odds change by ×"+a+" ["+b+" ; "+c+"]: "+(same?"the two uses cannot be told apart":"one use dominates")+".</p>",
- lev_h:["Situation","D = ln OR(counter-press) − ln OR(recovery)","Reading"],lev_p:{pressing:"counter-press better",repli:"recovery better",none:"unclear"},
+ lev_h:["Situation","D = ln OR(counter-press) − ln OR(recovery)","Reading"],lev_p:{pressing:"counter-press better",recovery:"recovery better",none:"unclear"},
  lev_n:"D < 0: counter-pressing reduces box entry more. Computed per SD; the per-player reading above is the most telling.",
  phys:(sd,e,lo,hi,m)=>"<p>After a loss, a line one SD higher (≈ "+sd+" m) adds <b>"+e+" points</b> of time spent sprinting (&gt; 5.5 m/s) for the 4 deepest defenders within 8 s ["+lo+" ; "+hi+"] (mean "+m+"%). A local effort cost, not a match load.</p>",
  rel:(a,b,m,p)=>"<p>In only <b>"+a+"%</b> of moments are all 10 outfield players observed; the 4 deepest defenders are all observed in <b>"+b+"%</b>. Median line-height uncertainty is <b>"+m+" m</b> (p90: "+p+" m).</p><p class='note'>Extrapolated positions are simulated (100 draws) from the typical error given gap length; the table above uses the provider's positions.</p>",
@@ -101,10 +76,10 @@ en:{h1:"The high line is a bet on the ball carrier",sub:"It pays if he is presse
  pose_h:["Variable","Effect on opponent shot (points)","Minimum detectable effect"],pose_v:{turn:"near-ball players turned toward own goal",fwd:"attackers facing forward"},
  pose_n:(n,s)=>"<p class='note'>"+n+" moments, "+s+" opponent shots, 2 matches: no conclusion possible, exploratory signal.</p>",pose_no:"<p class='note'>Not evaluated in this run (install the pose extra).</p>"}};
 const L = () => I[LANG];
-const fmt = (x,d=2) => { const t=(x>=0?"+":"")+x.toFixed(d); return LANG==="fr"?t.replace(".",","):t };
-const fmtn = (x,d=1) => { const t=x.toFixed(d); return LANG==="fr"?t.replace(".",","):t };
-const DIMS = ["porteur","zone","score","minute"];
-function fillSelects(){for(const d of DIMS){const s=$("s_"+d);const cur=s.value||"tous";s.innerHTML="";for(const v of ["tous"].concat(DATA.dims[d])){const o=document.createElement("option");o.value=v;o.textContent=L().names[d][v]||v;s.appendChild(o)};s.value=cur;s.onchange=render}}
+const fmt = (x,d=2) => (x>=0?"+":"")+x.toFixed(d);
+const fmtn = (x,d=1) => x.toFixed(d);
+const DIMS = ["carrier","zone","score","minute"];
+function fillSelects(){for(const d of DIMS){const s=$("s_"+d);const cur=s.value||"all";s.innerHTML="";for(const v of ["all"].concat(DATA.dims[d])){const o=document.createElement("option");o.value=v;o.textContent=L().names[d][v]||v;s.appendChild(o)};s.value=cur;s.onchange=render}}
 $("w").oninput=render;
 function pct(a,p){const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.max(0,Math.floor(p*s.length)))]}
 function find(key){return DATA.cells.find(c=>c.key.every((k,i)=>k===key[i]))}
@@ -114,8 +89,8 @@ function render(){
   if(!c){out.innerHTML="<p class='note'>"+l.few(DATA.meta.min_cell)+"</p>";return}
   const nets=c.draws.map(d=>d[1]-w*d[0]);const net=c.gain-w*c.cost;const lo=pct(nets,.025),hi=pct(nets,.975);
   const cl=pct(c.draws.map(d=>d[0]),.025),ch=pct(c.draws.map(d=>d[0]),.975),gl=pct(c.draws.map(d=>d[1]),.025),gh=pct(c.draws.map(d=>d[1]),.975);
-  const tag=lo>0?[l.up,"paie"]:(hi<0?[l.down,"coute"]:[l.open,"nt"]);
-  const sel=key.map((k,i)=>[DIMS[i],k]).filter(x=>x[1]!=="tous");
+  const tag=lo>0?[l.up,"pays"]:(hi<0?[l.down,"costs"]:[l.open,"nt"]);
+  const sel=key.map((k,i)=>[DIMS[i],k]).filter(x=>x[1]!=="all");
   const est=sel.length>0&&DATA.diffs.some(d=>d.ok&&sel.some(s=>s[0]===d.dim));
   const proof=lo>0||hi<0?(est?l.pe:l.ps):l.pn;
   const wstar=(c.cost>0&&c.gain>0)?fmtn(c.gain/c.cost):"-";
@@ -124,8 +99,8 @@ function render(){
   "<svg viewBox='0 0 100 20' preserveAspectRatio='none'><line x1='5' x2='95' y1='12' y2='12' stroke='currentColor' stroke-width='1' opacity='.25' vector-effect='non-scaling-stroke'/><line x1='50' x2='50' y1='4' y2='16' stroke='currentColor' stroke-width='1' opacity='.5' vector-effect='non-scaling-stroke'/><line x1='"+X(lo)+"' x2='"+X(hi)+"' y1='12' y2='12' stroke='currentColor' stroke-width='3' vector-effect='non-scaling-stroke'/><line x1='"+X(net)+"' x2='"+(X(net)+0.01)+"' y1='12' y2='12' stroke='currentColor' stroke-width='10' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>"+
   "<p><span class='tag "+tag[1]+"'>"+tag[0]+"</span> <span class='tag'>"+l.proof+" : "+proof+"</span></p><p class='note'>"+l.unit(fmtn(DATA.meta.sd_line))+"</p>";
 }
-const XL={fr:{profonde:"profonde",mediane:"médiane",haute:"haute","ligne basse":"ligne basse","ligne haute":"ligne haute",derriere:"menée",egalite:"égalité",devant:"elle mène"},en:{profonde:"deep",mediane:"middle",haute:"high","ligne basse":"low line","ligne haute":"high line",derriere:"trailing",egalite:"level",devant:"leading"}};
-function slabel(k){return k.length===0?L().dimn.ensemble:(L().dimn[k[0]]||k[0])+" : "+(XL[LANG][k[1]]||k[1])}
+const XL={en:{deep:"deep",middle:"middle",high:"high","low line":"low line","high line":"high line",trailing:"trailing",level:"level",leading:"leading"}};
+function slabel(k){return k.length===0?L().dimn.overall:(L().dimn[k[0]]||k[0])+" : "+(XL[LANG][k[1]]||k[1])}
 function levers(){const l=L(),V=DATA.levers;if(!V){$("lev").innerHTML="<p class='note'>"+l.nc+"</p>";return}
   let h=l.lev1(fmtn(V.swap[0],2),fmtn(V.swap[1],2),fmtn(V.swap[2],2),V.swap[1]<=1&&V.swap[2]>=1)+"<table><tr><th>"+l.lev_h.join("</th><th>")+"</th></tr>";
   for(const s of V.strata){h+="<tr><td>"+slabel(s.key)+"</td><td>"+fmt(s.D)+" ["+fmt(s.lo)+" ; "+fmt(s.hi)+"]</td><td>"+(l.lev_p[s.pref]||l.lev_p.none)+"</td></tr>"}
@@ -139,7 +114,6 @@ function paint(){const l=L();document.documentElement.lang=LANG;
   for(const id of ["h1","t1","t2","t3","t4","t5","t6","limits"])$(id).textContent=l[id==="h1"?"h1":id];
   $("sub").textContent=l.sub;for(const d of DIMS)$("l_"+d).textContent=l["l_"+d];$("l_w").textContent=l.l_w;
   $("fast").innerHTML=l.fast;$("fast").style.display=DATA.meta.fast?"block":"none";
-  $("b_fr").setAttribute("aria-pressed",LANG==="fr");$("b_en").setAttribute("aria-pressed",LANG==="en");
   fillSelects();levers();phys();rel();pose();render();moment()}
 
 const MV={az:0,el:.62,t:0,play:true,unc:true,last:0,ready:false};
@@ -184,14 +158,12 @@ function drawMoment(){const M=DATA.moment,cv=$("mv");if(!M||!cv)return;const g=c
   if(bx!=null&&bx>=X0){const p=P(bx,by,.3);g.fillStyle=ink;g.beginPath();g.arc(p[0],p[1],Math.max(3,4.5*p[2]),0,7);g.fill()}
   let k=0,n=0;const deep=M.players.filter(p=>p.side==="d"&&!p.gk&&p.x[near]!=null).map(p=>[p.x[near],p.det[near]]).sort((a,b)=>b[0]-a[0]).slice(0,4);deep.forEach(d=>{k+=d[1];n++});
   $("mvr").innerHTML=L().mv_time(fmtn(MV.t/M.meta.fps,1),fmtn((M.meta.n-1)/M.meta.fps,1))+" &nbsp;·&nbsp; "+(n===4?L().mv_obs(k)+" &nbsp;·&nbsp; ":"")+(Sd!=null?L().mv_ls(fmtn(Sd,1)):"")}
-function setLang(x){LANG=x;try{localStorage.setItem("hl_lang",x)}catch(e){};paint()}
-$("b_fr").onclick=()=>setLang("fr");$("b_en").onclick=()=>setLang("en");
 paint();
 </script></body></html>"""
 
 
 def build(cell_list, diffs, lev, phys, rel, pose, path, sd_line, thin=100, min_cell=400, fast=False, moment=None):
-    """Ecrit la page. Les tirages bootstrap sont amincis pour limiter la taille (permet de recalculer l'IC pour tout poids)."""
+    """Writes the page. The bootstrap draws are thinned to limit the size (this allows recomputing the CI for any weight)."""
     cells_js = dec.cells_payload(cell_list, thin)
     lev_js = None
     if lev:
@@ -202,7 +174,7 @@ def build(cell_list, diffs, lev, phys, rel, pose, path, sd_line, thin=100, min_c
             if p is None:
                 continue
             lo, hi = pct(lev["boots"][k])
-            st.append(dict(key=[] if k == "ensemble" else list(k), D=round(p["D"], 3), lo=round(lo, 3), hi=round(hi, 3), pref=lev["pref"][k]))
+            st.append(dict(key=[] if k == "overall" else list(k), D=round(p["D"], 3), lo=round(lo, 3), hi=round(hi, 3), pref=lev["pref"][k]))
         lev_js = dict(strata=st, swap=[round(x, 3) for x in lev["swap"]])
     diffs_js = [dict(dim=x["dim"], ok=bool(x.get("ok"))) for x in diffs]
     data = dict(dims=dec.LEVELS, cells=cells_js, diffs=diffs_js, levers=lev_js,
