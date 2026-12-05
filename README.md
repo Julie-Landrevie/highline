@@ -10,7 +10,7 @@ Same coach, same high line. At the Bernabéu (Real Madrid 0-4 Barcelona, 2024) i
 
 ## Why this problem
 
-As a player and a video analyst, I often see teams that play high, with centre-backs or goalkeepers pushing everyone up. I am a technical player: I play for the decisive pass, the pass that breaks the line, and for runs into space. That is usually easier against a high block than a low one, because a high line leaves space to play in and run into. That is why I wanted to study high blocks: to see what they can bring to their team, or cost it, and to show a staff what that bet is worth in each situation, with its uncertainty.
+As a player and a video analyst, I often see teams that play high, with centre-backs or goalkeepers pushing everyone up. I am a technical player: I play for the decisive pass, the pass that breaks the line, and for runs into space. That is usually easier against a high block than a low one, because a high line leaves space to play in and run into. That is why I wanted to study high blocks: to see what they can bring to their team, or cost it, and to show a staff what that bet is worth in each situation, with its uncertainty. Existing defensive work measures pressure, synchrony or phases of play; mine prices a higher line by ball-carrier situation.
 
 ## How I approached and solved it
 
@@ -46,10 +46,10 @@ python reproduce.py --mode fast
 python -m pytest -q
 ```
 
-Fast mode takes about 90 s and 1.1 GB of memory. Full run: `python reproduce.py --mode full --check`. The tool opens from `out/decision_tool.html`; the 3D scene is made with `python -m highline.render3d --out out/moment3d`.
+Fast mode takes about 90 s and 1.1 GB of memory. Full run: `python reproduce.py --mode full --check`. The tool opens from `out/decision_tool.html`.
 
-**Open source and your own data.** `highline/api.py` offers `line_decision(...)`, `observe_line(...)` and `fit_habit(...)`: give it your own tracking (any provider), a team's usual line and a situation, and get the same table and answer. See `docs/API.md`. With club data, the missing pieces are known: more matches per team, the opponent and the system, physical load, and Body Pose beyond two games.
+**Open source and your own data.** `highline/api.py` offers `line_decision(...)`, `observe_line(...)` and `fit_habit(...)`: give it your own tracking (any provider), a team's usual line and a situation, and get the same table and answer. See `docs/API.md`. With club data, the missing pieces are more matches per team, opponent and system, physical load and more Body Pose.
 
 ## Declarations
 
-MIT licence. Open-source libraries are listed in `requirements.txt`. Dataset only: SkillCorner A-League 2024/25. I used an AI assistant for coding help and proofreading; the question, choices, checks and wording are mine.
+MIT licence. Libraries are listed in `requirements.txt`. Dataset only: SkillCorner A-League 2024/25. I used an AI assistant for coding help and proofreading; the question, choices, checks and wording are mine.
