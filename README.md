@@ -46,7 +46,7 @@ python reproduce.py --mode fast
 python -m pytest -q
 ```
 
-Fast mode takes about 90 s and 1.1 GB of memory. Full run: `python reproduce.py --mode full --check`. The tool opens from `out/outil_decision.html`; the 3D scene is made with `python -m highline.render3d --out out/moment3d`.
+Fast mode takes about 90 s and 1.1 GB of memory. Full run: `python reproduce.py --mode full --check`. The tool opens from `out/decision_tool.html`; the 3D scene is made with `python -m highline.render3d --out out/moment3d`.
 
 **Open source and your own data.** `highline/api.py` offers `line_decision(...)`, `observe_line(...)` and `fit_habit(...)`: give it your own tracking (any provider), a team's usual line and a situation, and get the same table and answer. See `docs/API.md`. With club data, the missing pieces are known: more matches per team, the opponent and the system, physical load, and Body Pose beyond two games.
 

@@ -143,15 +143,15 @@ def run(mode="fast", data_dir="./data", pose_dir="./hp_data", out_dir="./out", c
             rep.say(f"Illustrated moment: match {sel[0]}, team {sel[1]}, frame {sel[2]} (chosen by moment.select; another moment: python -m highline.render3d --match ... --team ... --frame ...)")
     except Exception as ex:                                              # the moment view is optional
         rep.say(f"moment view not produced ({type(ex).__name__}: {ex})")
-    tool.build(cell_list, diffs, lev, phys, rel, pose_res, out / "outil_decision.html", sd_line=d.res.std(), fast=fast, moment=m)
+    tool.build(cell_list, diffs, lev, phys, rel, pose_res, out / "decision_tool.html", sd_line=d.res.std(), fast=fast, moment=m)
     if render and m is not None:
         from . import render3d
         for lang in ("en",):
             for style in ("linkedin", "plain"):
                 for f in render3d.render(m, str(out / f"moment3d_{style}_{lang}"), lang=lang, style=style, fact_all10=rel["all10"]):
                     rep.say(f"rendu 3D : {f}")
-    rep.say("\n" + "=" * 78 + f"\nFiles written to {out}/: rapport.txt, figure_1_en.png, table_1_en.md, outil_decision.html, decision_cells.json, moment.json  ({time.time() - t0:.0f} s)")
-    rep.save(out / "rapport.txt")
+    rep.say("\n" + "=" * 78 + f"\nFiles written to {out}/: report.txt, figure_1_en.png, table_1_en.md, decision_tool.html, decision_cells.json, moment.json  ({time.time() - t0:.0f} s)")
+    rep.save(out / "report.txt")
     return dict(cells=cell_list, diffs=diffs, lev=lev, phys=phys, rel=rel, inter=inter, model=model_v, situation=sit_v, sensitivity=sens_v, pose=pose_res, checks=chk, table=table)
 
 

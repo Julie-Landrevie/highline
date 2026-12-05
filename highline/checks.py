@@ -405,7 +405,7 @@ def line_observation(d, rep, nb=300, seed=31):
     p_obs = [float(seen[terc == k].mean()) if (terc == k).any() else np.nan for k in range(3)]
     rep.say(f"    Reading: this is SELECTION by the camera, not a demonstrated estimation error. At equal ball position, the share of moments where the 4 deepest are observed is "
             f"{100 * p_obs[0]:.0f}% / {100 * p_obs[1]:.0f}% / {100 * p_obs[2]:.0f}% for a low / medium / high line: observing means mostly seeing lines close to the ball, hence higher ones. "
-            "Positions in the gaps are anchored at both ends: their error cannot be measured directly (see docs/rapport_full.txt, reliability).")
+            "Positions in the gaps are anchored at both ends: their error cannot be measured directly (see docs/report_full.txt, reliability).")
     rep.say("(c) net balance of the high line (points per SD, w = 1), all moments then moments where the 4 deepest are detected:")
     strata = {"overall": np.ones(len(d), bool), "free carrier": (d.free == 1).values, "pressed carrier": (d.free == 0).values}
     res, stable = {}, True

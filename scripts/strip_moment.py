@@ -3,9 +3,9 @@
 The tool embeds, for illustration, a 6 s window of positions derived from the tracking (20 players + ball).
 So as not to redistribute provider data in the repository, the version published in docs/ does not contain it:
 the tool then shows "No illustrative moment in this run". The moment is still generated at run time
-(python reproduce.py ... then out/outil_decision.html).
+(python reproduce.py ... then out/decision_tool.html).
 
-Usage: python scripts/strip_moment.py out/outil_decision.html docs/outil_decision.html
+Usage: python scripts/strip_moment.py out/decision_tool.html docs/decision_tool.html
 """
 import json
 import sys

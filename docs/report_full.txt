@@ -153,7 +153,7 @@ C7 (post hoc): OBSERVATION OF THE 4 DEEPEST DEFENDERS (detected by the camera) A
      line >= 40 m: n =  11632; 4 deepest all detected:  17.6%; 10 outfield players detected:   7.9%
           overall: n =  21327; 4 deepest all detected:  26.0%; 10 outfield players detected:  14.7%
 (b) at equal ball position, line height (all detected) minus (at least one estimated): +3.76 m [+2.60; +4.93] (bootstrap by match; > 0: the line is higher when all 4 are observed)
-    Reading: this is SELECTION by the camera, not a demonstrated estimation error. At equal ball position, the share of moments where the 4 deepest are observed is 18% / 25% / 34% for a low / medium / high line: observing means mostly seeing lines close to the ball, hence higher ones. Positions in the gaps are anchored at both ends: their error cannot be measured directly (see docs/rapport_full.txt, reliability).
+    Reading: this is SELECTION by the camera, not a demonstrated estimation error. At equal ball position, the share of moments where the 4 deepest are observed is 18% / 25% / 34% for a low / medium / high line: observing means mostly seeing lines close to the ball, hence higher ones. Positions in the gaps are anchored at both ends: their error cannot be measured directly (see docs/report_full.txt, reliability).
 (c) net balance of the high line (points per SD, w = 1), all moments then moments where the 4 deepest are detected:
             overall       all n =  21327 : +1.02 [+0.47 ; +1.46]
             overall  observed n =   5536 : +0.35 [-0.55 ; +1.19]
@@ -215,4 +215,4 @@ Reading: a stricter threshold keeps fewer players and fewer moments (larger mini
 Illustrated moment: match 1996435, team 869, frame 10440 (chosen by moment.select; another moment: python -m highline.render3d --match ... --team ... --frame ...)
 
 ==============================================================================
-Files written to out/: rapport.txt, figure_1_en.png, table_1_en.md, outil_decision.html, decision_cells.json, moment.json  (81 s)
+Files written to out/: report.txt, figure_1_en.png, table_1_en.md, decision_tool.html, decision_cells.json, moment.json  (81 s)
