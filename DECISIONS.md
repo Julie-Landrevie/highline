@@ -37,3 +37,6 @@ Repository versions before 28 Nov. 2026 contain a 6 s window of tracking-derived
 
 ## Post hoc — Table 1 labels aligned with the tool (29 Nov. 2026)
 Not pre-registered. The table marked the "free carrier" row as "established" because the dimension (carrier) passed the free − pressed test, whereas the tool and the README spoke of a tendency (interval [−1.81; −0.02] that touches 0 as soon as the weight changes). The rule is now common to the table, the tool and the README: a cell is "established" only if its own net-balance interval (weight 1) is outside ±0.1. The numbers do not change, only the labels. Full run redone after the change.
+
+## Post hoc - tool evidence label aligned with Table 1 (5 Dec. 2026)
+Not pre-registered. The tool called a cell's evidence "established" as soon as its interval excluded 0 and its dimension was established, while Table 1 requires the interval to be outside +/-0.1. For the free carrier (net -0.90, interval [-1.74 ; -0.02]) the tool said "established" and the table said "tendency". The tool now uses the Table 1 rule: "established" needs the dimension to be established and the interval outside +/-0.1; an interval that excludes 0 without clearing the margin is a "tendency (to be confirmed)". The direction shown ("going up costs") and all numbers are unchanged.

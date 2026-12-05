@@ -92,7 +92,7 @@ function render(){
   const tag=lo>0?[l.up,"pays"]:(hi<0?[l.down,"costs"]:[l.open,"nt"]);
   const sel=key.map((k,i)=>[DIMS[i],k]).filter(x=>x[1]!=="all");
   const est=sel.length>0&&DATA.diffs.some(d=>d.ok&&sel.some(s=>s[0]===d.dim));
-  const proof=lo>0||hi<0?(est?l.pe:l.ps):l.pn;
+  const proof=(lo>0.1||hi<-0.1)&&est?l.pe:(lo>0||hi<0?l.ps:l.pn);
   const wstar=(c.cost>0&&c.gain>0)?fmtn(c.gain/c.cost):"-";
   const lim=Math.max(2,Math.abs(lo),Math.abs(hi),Math.abs(net))*1.1,X=v=>50+(v/lim)*45;
   out.innerHTML="<div class='kpi'><div><b>"+c.n+"</b><span>"+l.k_n+"</span></div><div><b>"+fmt(c.cost)+"</b><span>"+l.k_cost+" ["+fmt(cl)+" ; "+fmt(ch)+"]</span></div><div><b>"+fmt(c.gain)+"</b><span>"+l.k_gain+" ["+fmt(gl)+" ; "+fmt(gh)+"]</span></div><div><b class='"+tag[1]+"'>"+fmt(net)+"</b><span>"+l.k_net+" "+fmtn(w)+" ["+fmt(lo)+" ; "+fmt(hi)+"]</span></div><div><b>"+wstar+"</b><span>"+l.k_w+"</span></div></div>"+
