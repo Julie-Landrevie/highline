@@ -10,7 +10,7 @@ Same coach, same high line. At the Bernabéu (Real Madrid 0-4 Barcelona, 2024) i
 
 ## Why this problem
 
-As a player and a video analyst, I often see teams that play high, with centre-backs or goalkeepers pushing everyone up. I am a technical player: I play for the decisive pass, the pass that breaks the line, and for runs into space. That is usually easier against a high block than a low one, because a high line leaves space to play in and run into. That is why I wanted to study high blocks: to see what they can bring to their team, or cost it, and to show a staff what that bet is worth in each situation, with its uncertainty. Existing defensive work measures pressure, synchrony or phases of play; mine prices a higher line by ball-carrier situation.
+As a player and a video analyst, I often see teams that play high, with centre-backs or goalkeepers pushing everyone up. I am a technical player: I play for the decisive pass, the pass that breaks the line, and for runs into space. That is usually easier against a high block than a low one, because a high line leaves space to play in and run into. That is why I wanted to study high blocks: to see what they can bring to their team, or cost it, and to show a staff what that bet is worth in each situation, with its uncertainty. Existing defensive work measures pressure, synchrony, phases of play or broadcast-position reliability; mine prices a higher line by ball-carrier situation.
 
 ## How I approached and solved it
 
