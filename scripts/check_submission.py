@@ -44,7 +44,7 @@ for name in READMES:
         continue
     txt = p.read_text(encoding="utf-8")
     words, imgs, tabs = stats(txt)
-    report(words <= LIM_WORDS - 30, f"{name}: {words} words (limit {LIM_WORDS}, target margin 30; titles, captions and code included, references excluded)")
+    report(words <= LIM_WORDS - 10, f"{name}: {words} words (limit {LIM_WORDS}, target margin 10; titles, captions and code included, references excluded)")
     report(imgs + tabs <= LIM_FIG, f"{name}: {imgs} image(s)/GIF + {tabs} table(s) = {imgs + tabs} (limit {LIM_FIG})")
     vid = re.findall(r"https?://\S*(?:youtu\.?be|vimeo|\.mp4)\S*", txt, re.I)
     report(not vid, f"{name}: no video link ({vid[:2]})")

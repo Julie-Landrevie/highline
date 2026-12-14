@@ -10,7 +10,7 @@ Same coach, same high line. At the Bernabéu (Real Madrid 0-4 Barcelona, 2024) i
 
 ## Why this problem
 
-As a player and a video analyst, I often see teams that play high, with centre-backs or goalkeepers pushing everyone up. I am a technical player: I play for the decisive pass, the pass that breaks the line, and for runs into space. That is usually easier against a high block than a low one, because a high line leaves space to play in and run into. That is why I wanted to study high blocks: to see what they can bring to their team, or cost it, and to show a staff what that bet is worth in each situation, with its uncertainty. Existing defensive work measures pressure, synchrony, phases of play or broadcast-position reliability; mine prices a higher line by ball-carrier situation.
+As a player and a video analyst, I see teams that play high, with centre-backs or goalkeepers pushing everyone up. I am a technical player: I play for the decisive pass, the pass that breaks the line, and for runs into space. That is usually easier against a high block than a low one, because a high line leaves space to play in and run into. That is why I wanted to study high blocks: to see what they can bring to their team, or cost it, and to show a staff what that bet is worth in each situation, with its uncertainty. Existing defensive work measures pressure, synchrony, phases of play or broadcast-position reliability; mine prices a higher line by ball-carrier situation.
 
 ## How I approached and solved it
 
@@ -29,15 +29,15 @@ As a player and a video analyst, I often see teams that play high, with centre-b
 | Ball in opponent half | +2.79 | established |
 | Free − pressed carrier | **−2.34** [−3.34 ; −1.42] | established (both halves, 9 variants) |
 
-A higher line pays when the carrier is pressed and costs when he is free. The free-pressed gap is the robust result: it holds in both halves of the data and across nine variants of my own choices (thresholds, block age, cell size). The free-carrier cost alone is a tendency, not a proof: its interval only just excludes 0 and includes it in 4 of the 9 variants. At equal situation, neither score nor minute has an established effect.
+A higher line pays when the carrier is pressed and costs when he is free. The free-pressed gap is the robust result: it holds in both halves of the data and across nine variants of my own choices (thresholds, block age). The free-carrier cost alone is a tendency, not a proof: its interval only just excludes 0 and includes it in 4 of the 9 variants. At equal situation, neither score nor minute has an established effect.
 
 **What is not established.** This is association, not causation. There are 20 matches, 3 to 4 per team. There is no ground truth for "good positioning", and my position-error model is partly circular. If I keep only moments where the four deepest defenders are all observed (26 % of settled-block moments), the effect is not established: the finding rests on extrapolated positions, and I show it. Restricted to moments the data provider labels as organised defence, the net balance is no longer distinguishable from zero (+1.02 becomes −0.20): the result mostly holds for phases of active pressure. Separating free from pressed barely improves out-of-sample prediction. Body Pose (2 matches) is exploratory. No staff has validated the tool.
 
 ## Implications and open source
 
-**For a staff.** The decision tool takes the situation (pressure on the carrier, ball zone, score, minute, the team's usual line) and returns the net balance of going higher, its interval, which way the bet leans (going up pays, costs, or cannot tell) and how solid the evidence is (established, tendency, not established). It also compares counter-pressing with recovering after a loss, and says what is not established. It does not tell you what to do; it tells you how much the bet is worth and how sure we are.
+**For a staff.** The decision tool takes the situation (pressure on the carrier, ball zone, score, minute, the team's usual line) and returns the net balance of going higher, its interval, which way the bet leans (going up pays, costs, or cannot tell) and how solid the evidence is (established, tendency, not established). It also compares counter-pressing with recovering after a loss. It does not say what to do; it says what the bet is worth and how sure we are.
 
-**Run it.** Python 3.11. The repository contains no provider data; the code downloads the open data (about 470 MB, plus 1.2 GB of Body Pose).
+**Run it.** Python 3.11. The repository holds no provider data; the code downloads the open data (about 470 MB, plus 1.2 GB of Body Pose).
 
 ```
 pip install -r requirements.txt
@@ -46,9 +46,11 @@ python reproduce.py --mode fast
 python -m pytest -q
 ```
 
-Fast mode takes about 90 s and 1.1 GB of memory. Full run: `python reproduce.py --mode full --check`. The tool opens from `out/decision_tool.html`.
+Fast mode: about 90 s, 1.1 GB. Full run: `python reproduce.py --mode full --check`. The tool opens from `out/decision_tool.html`.
 
-**Open source and your own data.** `highline/api.py` offers `line_decision(...)`, `observe_line(...)` and `fit_habit(...)`: give it your own tracking (any provider), a team's usual line and a situation, and get the same table and answer. See `docs/API.md`. With club data, the missing pieces are more matches per team, opponent and system, physical load and more Body Pose.
+**Open source and your own data.** `highline/api.py` offers `line_decision(...)`, `observe_line(...)` and `fit_habit(...)`: give it your own tracking (any provider), a team's usual line and a situation, and get the same table and answer. See `docs/API.md`.
+
+**Next steps (untested: 20 matches, 2 with Body Pose).** With a club's own matches, physical load and more Body Pose, the same method could: (1) give team- and opponent-specific answers; (2) test whether the effect differs by team; (3) prepare a match from an opponent's expected situations; (4) extend to other levers (line width, pressing triggers).
 
 ## Declarations
 
